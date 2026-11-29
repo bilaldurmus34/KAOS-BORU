@@ -8,7 +8,7 @@ export class WorldAssetPopulator {
   constructor(private readonly scene: Scene, private readonly world: MarmaraWorld) {
     this.registry = new AssetRegistry(scene);
     this.buildBaseEnvironment();
-    this.populateAll100Glbs();
+    this.populateAll100GlbsFast();
   }
 
   private buildBaseEnvironment(): void {
@@ -73,38 +73,30 @@ export class WorldAssetPopulator {
     });
   }
 
-  private async populateAll100Glbs(): Promise<void> {
+  private async populateAll100GlbsFast(): Promise<void> {
     const glbFiles = await this.registry.loadManifest();
-    console.log('KAOS-BORU Yuklenen 100 GLB:', glbFiles.length);
     if (glbFiles.length === 0) return;
 
-    // 100 gerçek GLB dosyasının tamamını 15 şehrin tamamına 10'arlı gruplar halinde dağıt (150 yerleşim)
+    const tasks: Promise<unknown>[] = [];
     for (let rIdx = 0; rIdx < MARMARA_REGIONS.length; rIdx++) {
       const reg = MARMARA_REGIONS.at(rIdx)!;
 
-      for (let i = 0; i < 10; i++) {
-        const globalIdx = (rIdx * 10 + i) % glbFiles.length;
-        const file = glbFiles.at(globalIdx)!;
-
+      for (let i = 0; i < 8; i++) {
+        const file = glbFiles.at((rIdx * 8 + i) % glbFiles.length)!;
         const isVeh = /car|jeep|truck|excavator|loader|vehicle|buggy|van|bus|tank|heli/i.test(file);
         const isSmall = /scope|sight|grip|mag|barrel|silencer|lamp|crate|box|prop|chair|table/i.test(file);
-        const dim = isVeh ? 4.8 : isSmall ? 1.8 : 11.5;
+        const dim = isVeh ? 4.8 : isSmall ? 2.2 : 11.5;
 
-        const offsetX = ((i % 5) - 2) * 24;
-        const offsetZ = (Math.floor(i / 5) === 0 ? -20 : 20);
-        const px = reg.x + offsetX;
-        const pz = reg.z + offsetZ;
+        const px = reg.x + ((i % 4) - 1.5) * 24;
+        const pz = reg.z + (Math.floor(i / 4) === 0 ? -18 : 18);
         const py = this.world.getHeightAt(px, pz);
         if (py < 0.8) continue;
 
-        await this.registry.spawnInstance(
-          file,
-          `glb100_${rIdx}_${i}`,
-          new Vector3(px, py, pz),
-          (i % 4) * (Math.PI / 2),
-          dim
+        tasks.push(
+          this.registry.spawnInstance(file, `glb100_${rIdx}_${i}`, new Vector3(px, py, pz), (i % 4) * (Math.PI / 2), dim)
         );
       }
     }
+    await Promise.all(tasks);
   }
 }
