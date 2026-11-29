@@ -12,7 +12,7 @@ export class CityBeaconsAndLabels {
 
       const tex = new DynamicTexture(`citySignTex_${idx}`, { width: 512, height: 128 }, this.scene, false);
       const ctx = tex.getContext();
-      ctx.fillStyle = 'rgba(10, 18, 32, 0.88)';
+      ctx.fillStyle = 'rgba(10, 18, 32, 0.85)';
       ctx.fillRect(0, 0, 512, 128);
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 6;
@@ -32,8 +32,8 @@ export class CityBeaconsAndLabels {
       mat.disableLighting = true;
       mat.backFaceCulling = false;
 
-      const board = MeshBuilder.CreatePlane(`cityBoard_${idx}`, { width: 46, height: 11.5 }, this.scene);
-      board.position.set(reg.x, sy + 52, reg.z);
+      const board = MeshBuilder.CreatePlane(`cityBoard_${idx}`, { width: 32, height: 8 }, this.scene);
+      board.position.set(reg.x, sy + 68, reg.z);
       board.billboardMode = 2;
       board.material = mat;
       board.isPickable = false;
