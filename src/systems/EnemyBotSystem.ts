@@ -1,4 +1,4 @@
-import { Color3, Mesh, MeshBuilder, PBRMaterial, Scene, TransformNode, Vector3 } from '@babylonjs/core';
+import { Color3, MeshBuilder, PBRMaterial, Scene, TransformNode, Vector3 } from '@babylonjs/core';
 import { MARMARA_REGIONS, MarmaraWorld } from '../world/MarmaraWorld';
 
 export interface EnemyBot {
@@ -10,7 +10,7 @@ export interface EnemyBot {
 export class EnemyBotSystem {
   public readonly bots: EnemyBot[] = [];
 
-  constructor(private readonly scene: Scene, private readonly world: MarmaraWorld) {
+  constructor(scene: Scene, private readonly world: MarmaraWorld) {
     const suitMat = new PBRMaterial('kbEnemySuit', scene);
     suitMat.albedoColor = new Color3(0.45, 0.14, 0.14);
     suitMat.roughness = 0.65;
@@ -43,7 +43,7 @@ export class EnemyBotSystem {
     const isBody = meshName.startsWith('enemyBody_');
     if (!isHead && !isBody) return { hit: false, eliminated: false };
 
-    const id = Number(meshName.split('_')[1]);
+    const id = Number(meshName.split('_'));
     const idx = this.bots.findIndex((b) => b.id === id);
     if (idx < 0) return { hit: false, eliminated: false };
 
