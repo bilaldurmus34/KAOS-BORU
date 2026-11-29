@@ -6,6 +6,7 @@ import { MARMARA_REGIONS } from '../world/MarmaraWorld';
 export class LobbyAndHud {
   private readonly lobbyEl: HTMLDivElement;
   private readonly hudEl: HTMLDivElement;
+  private readonly scopeEl: HTMLDivElement;
   private readonly mapModal: HTMLDivElement;
   private readonly deathEl: HTMLDivElement;
   private readonly feedEl: HTMLDivElement;
@@ -39,15 +40,27 @@ export class LobbyAndHud {
           </button>
         </div>
         <div style="background:rgba(12,18,28,0.88);padding:10px 14px;border-radius:8px;font-size:11px;color:#cbd5e1;">
-          [M] Tam Harita • [BOŞLUK] Atla/Zıpla • [WASD] Hareket • [G] El Bombası • [F] Araç/Sandık • [V] FPS/TPS • [1-2-3] Silah
+          [Sağ Tık] 8x Dürbün • [M] Harita • [BOŞLUK] Atla/Zıpla • [G] El Bombası • [F] Araç • [1-2-3] Silah
         </div>
       </div>
     `;
     root.appendChild(this.lobbyEl);
 
+    // 4x / 8x Keskin Nişancı Dürbün Ekranı
+    this.scopeEl = document.createElement('div');
+    this.scopeEl.style.cssText =
+      'position:fixed;inset:0;pointer-events:none;display:none;z-index:22;background:radial-gradient(circle, transparent 27%, rgba(0,0,0,0.97) 33%);';
+    this.scopeEl.innerHTML = `
+      <div style="position:absolute;top:50%;left:22%;right:22%;height:1px;background:rgba(255,40,40,0.85);"></div>
+      <div style="position:absolute;left:50%;top:18%;bottom:18%;width:1px;background:rgba(255,40,40,0.85);"></div>
+      <div style="position:absolute;top:50%;left:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border:2px solid #ef4444;border-radius:50%;"></div>
+      <div style="position:absolute;top:54%;left:51%;color:#ef4444;font-family:monospace;font-size:11px;font-weight:bold;">8X OPTİK</div>
+    `;
+    root.appendChild(this.scopeEl);
+
     this.hudEl = document.createElement('div');
     this.hudEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;font-family:sans-serif;color:#f8fafc;z-index:25;';
-    this.hudEl.innerHTML (#kb-scope) = `
+    this.hudEl.innerHTML = `
       <div id="kb-top" style="position:absolute;top:14px;left:14px;background:rgba(10,15,24,0.84);padding:8px 14px;border-radius:7px;font-size:13px;"></div>
       <div id="kb-feed" style="position:absolute;top:150px;right:14px;display:flex;flex-direction:column;gap:4px;font-size:11px;align-items:flex-end;"></div>
       <canvas id="kb-radar" width="124" height="124" style="pointer-events:auto;cursor:pointer;position:absolute;top:14px;right:14px;border-radius:50%;border:2px solid #facc15;background:#0a192f;"></canvas>
@@ -167,8 +180,11 @@ export class LobbyAndHud {
     setTimeout(() => (el.style.display = 'none'), 140);
   }
 
-  public update(region: string, hp: number, armor: number, weapon: string, ammo: string, alive: number, kills: number, zoneR: number, prompt: string, px: number, pz: number, yaw: number): void {
+  public update(region: string, hp: number, armor: number, weapon: string, ammo: string, alive: number, kills: number, zoneR: number, prompt: string, px: number, pz: number, yaw: number, isAiming: boolean): void {
+    this.scopeEl.style.display = isAiming && !this.isMapOpen ? 'block' : 'none';
+
     if (hp <= 0) {
+      this.scopeEl.style.display = 'none';
       document.body.style.cursor = 'default';
       try { document.exitPointerLock(); } catch {}
       (this.deathEl.querySelector('#kb-death-stat') as HTMLParagraphElement).textContent = `Bölge: ${region} • Toplam Leş: ${kills}`;
