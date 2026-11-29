@@ -15,22 +15,17 @@ export class ContinuousHighwayNetwork {
     railMat.roughness = 0.3;
 
     const pairs = [
-      { a: 0, b: 1 },
-      { a: 1, b: 2 },
-      { a: 3, b: 4 },
-      { a: 3, b: 5 },
-      { a: 5, b: 6 },
-      { a: 6, b: 8 },
-      { a: 8, b: 9 },
-      { a: 9, b: 10 }
+      { a: 0, b: 1 }, { a: 2, b: 3 }, { a: 2, b: 4 }, { a: 4, b: 5 },
+      { a: 5, b: 6 }, { a: 6, b: 7 }, { a: 7, b: 8 }, { a: 8, b: 9 },
+      { a: 9, b: 10 }, { a: 10, b: 11 }, { a: 11, b: 12 }, { a: 12, b: 13 }, { a: 13, b: 14 }
     ];
 
     pairs.forEach((p, rIdx) => {
       const regA = MARMARA_REGIONS.at(p.a)!;
       const regB = MARMARA_REGIONS.at(p.b)!;
       const dist = Math.hypot(regB.x - regA.x, regB.z - regA.z);
-      const steps = Math.max(12, Math.ceil(dist / 24));
-      const segLen = dist / steps + 1.6;
+      const steps = Math.max(12, Math.ceil(dist / 26));
+      const segLen = dist / steps + 1.8;
       const rotY = -Math.atan2(regB.z - regA.z, regB.x - regA.x);
 
       for (let s = 0; s < steps; s++) {
