@@ -9,6 +9,7 @@ import { InputManager } from '../systems/InputManager';
 import { VehicleAndCombatSystem, WEAPONS } from '../systems/VehicleAndCombatSystem';
 import { LobbyAndHud } from '../ui/LobbyAndHud';
 import { AtmosphereAndSquad } from '../world/AtmosphereAndSquad';
+import { CityBeaconsAndLabels } from '../world/CityBeaconsAndLabels';
 import { ContinuousHighwayNetwork } from '../world/ContinuousHighwayNetwork';
 import { MarmaraWorld } from '../world/MarmaraWorld';
 import { WorldAssetPopulator } from '../world/WorldAssetPopulator';
@@ -37,6 +38,7 @@ export class BaseScene {
     sun.intensity = 1.5;
 
     this.world = new MarmaraWorld(this.scene);
+    new CityBeaconsAndLabels(this.scene, this.world);
     new ContinuousHighwayNetwork(this.scene, this.world);
     new WorldAssetPopulator(this.scene, this.world);
 
@@ -46,7 +48,8 @@ export class BaseScene {
     this.enemies = new EnemyBotSystem(this.scene, this.world);
 
     this.playerRoot = new TransformNode('kbPlayerRoot', this.scene);
-    this.playerRoot.position.set(-2450, 235, 80);
+    const startY = this.world.getHeightAt(-2400, -165);
+    this.playerRoot.position.set(-2400, startY, -165);
 
     this.soldier = new SoldierModel(this.scene, this.playerRoot);
     this.camRig = new CameraRig(this.scene, this.playerRoot);
@@ -64,6 +67,10 @@ export class BaseScene {
     });
   }
 
+  public startMatch(): void {
+    this.brCore.startPlaneFlight(this.playerRoot);
+  }
+
   private checkWall(pos: Vector3): boolean {
     for (const b of this.world.buildingBounds) {
       const min = b.boundingBox.minimumWorld;
@@ -79,6 +86,13 @@ export class BaseScene {
     if (st.cameraTogglePressed) {
       const m = this.camRig.togglePerspective();
       this.soldier.setPerspective(m, this.camRig.getCamera());
+    }
+
+    if (this.brCore.stage === 'lobby') {
+      this.soldier.root.setEnabled(true);
+      this.camRig.getCamera().position.set(-2400, this.playerRoot.position.y + 2.1, -169.5);
+      this.camRig.getCamera().setTarget(this.playerRoot.position.add(new Vector3(0, 1.3, 0)));
+      return;
     }
 
     if (!this.combat.mounted && this.brCore.stage !== 'plane') this.soldier.root.setEnabled(!st.aimHeld);
@@ -114,13 +128,13 @@ export class BaseScene {
 
     if (this.brCore.stage === 'plane') {
       this.soldier.root.setEnabled(false);
-      prompt = '[BOŞLUK] C-130 Uçağından Paraşütle Atla';
+      prompt = '[BOŞLUK] C-130 Uçağından Paraşütle Atla • [M] Harita';
       if (st.jumpPressed) {
         this.brCore.jump();
         this.soldier.root.setEnabled(true);
       }
     } else if (this.brCore.stage === 'parachute') {
-      prompt = 'Paraşütle Süzülüyorsun (WASD)';
+      prompt = 'Paraşütle Süzülüyorsun (WASD) • [M] Harita';
       const yaw = this.camRig.getYaw();
       const dir = new Vector3(Math.sin(yaw), 0, Math.cos(yaw)).scale(st.moveZ).add(new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).scale(st.moveX));
       if (dir.lengthSquared() > 0.001) {
