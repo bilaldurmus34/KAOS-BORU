@@ -57,7 +57,9 @@ export class BaseScene {
 
   private checkWall(pos: Vector3): boolean {
     for (const b of this.world.buildingBounds) {
-      if (pos.x + 0.45 > b.minimumWorld.x && pos.x - 0.45 < b.maximumWorld.x && pos.z + 0.45 > b.minimumWorld.z && pos.z - 0.45 < b.maximumWorld.z && pos.y < b.maximumWorld.y) {
+      const min = b.boundingBox.minimumWorld;
+      const max = b.boundingBox.maximumWorld;
+      if (pos.x + 0.45 > min.x && pos.x - 0.45 < max.x && pos.z + 0.45 > min.z && pos.z - 0.45 < max.z && pos.y < max.y) {
         return true;
       }
     }
