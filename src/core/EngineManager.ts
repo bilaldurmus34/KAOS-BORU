@@ -10,21 +10,21 @@ export class EngineManager {
   private constructor(engine: Engine | WebGPUEngine, backend: ActiveBackend, platform: PlatformType) {
     this.engine = engine;
     this.backend = backend;
-    const dpr = platform === 'mobile' ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25);
+    const dpr = platform === 'mobile' ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2.0);
     this.engine.setHardwareScalingLevel(1 / dpr);
   }
 
   public static async create(canvas: HTMLCanvasElement, platform: PlatformType): Promise<EngineManager> {
     if (navigator.gpu && (await WebGPUEngine.IsSupportedAsync)) {
       try {
-        const wgpu = new WebGPUEngine(canvas, { antialias: false, adaptToDeviceRatio: true });
+        const wgpu = new WebGPUEngine(canvas, { antialias: true, adaptToDeviceRatio: true });
         await wgpu.initAsync();
         return new EngineManager(wgpu, 'WebGPU', platform);
       } catch {}
     }
-    const wgl = new Engine(canvas, false, {
+    const wgl = new Engine(canvas, true, {
       preserveDrawingBuffer: false,
-      stencil: false,
+      stencil: true,
       powerPreference: 'high-performance'
     });
     return new EngineManager(wgl, 'WebGL2', platform);
