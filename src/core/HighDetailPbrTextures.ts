@@ -1,10 +1,13 @@
-import { Color3, DynamicTexture, PBRMaterial, Scene } from '@babylonjs/core';
+import { Color3, DynamicTexture, PBRMaterial, Scene, Texture } from '@babylonjs/core';
 
 export class HighDetailPbrTextures {
   public static createTerrainMaterial(scene: Scene): PBRMaterial {
     const mat = new PBRMaterial('kbTerrainPBR', scene);
-    const albedo = new DynamicTexture('kbGrassAlb', { width: 512, height: 512 }, scene, true);
-    const bump = new DynamicTexture('kbGrassBmp', { width: 512, height: 512 }, scene, true);
+    const albedo = new DynamicTexture('kbGrassAlb', { width: 512, height: 512 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+    const bump = new DynamicTexture('kbGrassBmp', { width: 512, height: 512 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+
+    albedo.anisotropicFilteringLevel = 16;
+    bump.anisotropicFilteringLevel = 16;
 
     const aCtx = albedo.getContext();
     const bCtx = bump.getContext();
@@ -22,16 +25,16 @@ export class HighDetailPbrTextures {
       bCtx.fillRect(x, y, 2, 4);
     }
 
-    albedo.uScale = 40;
-    albedo.vScale = 40;
-    bump.uScale = 40;
-    bump.vScale = 40;
+    albedo.uScale = 45;
+    albedo.vScale = 45;
+    bump.uScale = 45;
+    bump.vScale = 45;
     albedo.update();
     bump.update();
 
     mat.albedoTexture = albedo;
     mat.bumpTexture = bump;
-    mat.bumpTexture.level = 0.6;
+    mat.bumpTexture.level = 0.65;
     mat.roughness = 0.88;
     mat.metallic = 0.0;
     return mat;
@@ -39,7 +42,8 @@ export class HighDetailPbrTextures {
 
   public static createAsphaltMaterial(scene: Scene): PBRMaterial {
     const mat = new PBRMaterial('kbAsphaltPBR', scene);
-    const tex = new DynamicTexture('kbAsphaltTex', { width: 512, height: 256 }, scene, true);
+    const tex = new DynamicTexture('kbAsphaltTex', { width: 512, height: 256 }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+    tex.anisotropicFilteringLevel = 16;
     const ctx = tex.getContext();
 
     ctx.fillStyle = '#1b1e23';
