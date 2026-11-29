@@ -11,10 +11,12 @@ export class LobbyAndHud {
   private readonly feedEl: HTMLDivElement;
   private readonly radarCtx: CanvasRenderingContext2D;
   private readonly bigMapCtx: CanvasRenderingContext2D;
+  private readonly inputRef: InputManager;
   private isMapOpen = false;
   private markerWorld: { x: number; z: number } | null = null;
 
   constructor(root: HTMLElement, platform: PlatformType, backend: ActiveBackend, input: InputManager, onStart: () => void) {
+    this.inputRef = input;
     this.lobbyEl = document.createElement('div');
     this.lobbyEl.style.cssText =
       'pointer-events:auto;position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:20px;background:radial-gradient(circle at 55% 45%, rgba(10,15,24,0.05) 35%, rgba(5,9,15,0.82) 100%);color:#f8fafc;font-family:sans-serif;z-index:40;';
@@ -90,14 +92,21 @@ export class LobbyAndHud {
     this.bigMapCtx = bigCanvas.getContext('2d')!;
 
     bigCanvas.addEventListener('click', (e) => {
+      e.stopPropagation();
       const rect = bigCanvas.getBoundingClientRect();
       const nx = (e.clientX - rect.left) / rect.width;
       const nz = (e.clientY - rect.top) / rect.height;
       this.markerWorld = { x: -2700 + nx * 5600, z: 650 - nz * 1200 };
     });
 
-    (this.hudEl.querySelector('#kb-radar') as HTMLCanvasElement).addEventListener('click', () => this.toggleMap());
-    (this.mapModal.querySelector('#kb-close-map') as HTMLButtonElement).addEventListener('click', () => this.toggleMap());
+    (this.hudEl.querySelector('#kb-radar') as HTMLCanvasElement).addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.toggleMap();
+    });
+    (this.mapModal.querySelector('#kb-close-map') as HTMLButtonElement).addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.toggleMap();
+    });
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyM') this.toggleMap();
     });
@@ -116,7 +125,10 @@ export class LobbyAndHud {
     this.isMapOpen = !this.isMapOpen;
     this.mapModal.style.display = this.isMapOpen ? 'flex' : 'none';
     if (this.isMapOpen) {
+      this.inputRef.setEnabled(false);
       try { document.exitPointerLock(); } catch {}
+    } else {
+      this.inputRef.setEnabled(true);
     }
   }
 
