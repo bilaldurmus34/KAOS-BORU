@@ -1,14 +1,16 @@
 import { ActiveBackend } from '../core/EngineManager';
 import { GameConfig, PlatformType } from '../core/GameConfig';
+import { InputManager } from '../systems/InputManager';
 
 export class LobbyAndHud {
   private readonly lobbyEl: HTMLDivElement;
   private readonly hudEl: HTMLDivElement;
+  private readonly radarCtx: CanvasRenderingContext2D;
 
-  constructor(root: HTMLElement, platform: PlatformType, backend: ActiveBackend, onStart: () => void) {
+  constructor(root: HTMLElement, platform: PlatformType, backend: ActiveBackend, input: InputManager, onStart: () => void) {
     this.lobbyEl = document.createElement('div');
     this.lobbyEl.style.cssText =
-      'pointer-events:auto;position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:20px;background:radial-gradient(circle at 55% 45%, rgba(10,15,24,0.1) 20%, rgba(5,9,15,0.85) 100%);color:#f8fafc;font-family:sans-serif;z-index:40;';
+      'pointer-events:auto;position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:20px;background:radial-gradient(circle at 55% 45%, rgba(10,15,24,0.12) 20%, rgba(5,9,15,0.85) 100%);color:#f8fafc;font-family:sans-serif;z-index:40;';
 
     this.lobbyEl.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -20,7 +22,7 @@ export class LobbyAndHud {
           🎖️ <strong>BÖRÜ-01</strong> • Kademe: <span style="color:#38bdf8;">Özel Kuvvetler</span>
         </div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
         <div style="background:rgba(12,18,28,0.92);border:1px solid #facc15;padding:16px;border-radius:10px;min-width:260px;">
           <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">HARİTA: <strong>İSTANBUL – KOCAELİ – SAKARYA</strong></div>
           <button id="kb-start-btn" style="width:100%;padding:14px;background:linear-gradient(180deg,#facc15,#eab308);color:#090c10;font-size:18px;font-weight:900;border:none;border-radius:7px;cursor:pointer;">
@@ -28,7 +30,7 @@ export class LobbyAndHud {
           </button>
         </div>
         <div style="background:rgba(12,18,28,0.85);padding:10px 14px;border-radius:8px;font-size:11px;color:#cbd5e1;">
-          [WASD] Hareket • [Sol Tık] Ateş • [Sağ Tık] Dürbün • [V] FPS/TPS • [F] Araç Bin/İn • [1-2-3] Silah
+          [WASD] Hareket • [Sol Tık] Ateş • [Sağ Tık] Dürbün • [V] FPS/TPS • [F] Araç Sür • [R] Şarjör • [1-2-3] Silah
         </div>
       </div>
     `;
@@ -37,12 +39,23 @@ export class LobbyAndHud {
     this.hudEl = document.createElement('div');
     this.hudEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;font-family:sans-serif;color:#f8fafc;z-index:25;';
     this.hudEl.innerHTML = `
-      <div id="kb-top" style="position:absolute;top:14px;left:14px;background:rgba(10,15,24,0.8);padding:8px 14px;border-radius:7px;font-size:13px;"></div>
-      <div id="kb-prompt" style="position:absolute;bottom:130px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.9);border:1px solid #facc15;padding:7px 16px;border-radius:6px;font-weight:bold;display:none;"></div>
+      <div id="kb-top" style="position:absolute;top:14px;left:14px;background:rgba(10,15,24,0.82);padding:8px 14px;border-radius:7px;font-size:13px;"></div>
+      <canvas id="kb-radar" width="120" height="120" style="position:absolute;top:14px;right:14px;border-radius:50%;border:2px solid #facc15;background:#0a192f;"></canvas>
+      <div id="kb-prompt" style="position:absolute;bottom:135px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.92);border:1px solid #facc15;padding:7px 16px;border-radius:6px;font-weight:bold;display:none;"></div>
+      <div id="kb-hit" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#ef4444;font-size:22px;font-weight:900;display:none;">✕</div>
       <div style="position:absolute;top:50%;left:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:#22c55e;border-radius:50%;"></div>
-      <div id="kb-bottom" style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(10,15,24,0.88);padding:10px 20px;border-radius:8px;text-align:center;min-width:280px;"></div>
+      <div id="kb-bottom" style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(10,15,24,0.88);padding:10px 20px;border-radius:8px;text-align:center;min-width:260px;"></div>
+      <div id="kb-mob-pad" style="pointer-events:auto;position:absolute;bottom:24px;left:24px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,0.12);border:2px solid rgba(255,255,255,0.3);display:${platform === 'mobile' ? 'block' : 'none'};"></div>
+      <div style="pointer-events:auto;position:absolute;bottom:24px;right:24px;display:${platform === 'mobile' ? 'flex' : 'none'};gap:10px;">
+        <button id="m-fire" style="width:62px;height:62px;border-radius:50%;background:#ef4444;color:#fff;font-weight:bold;border:none;">ATEŞ</button>
+        <button id="m-aim" style="width:52px;height:52px;border-radius:50%;background:#1e293b;color:#fff;border:1px solid #fff;">DÜRBÜN</button>
+        <button id="m-act" style="width:52px;height:52px;border-radius:50%;background:#facc15;color:#000;font-weight:bold;border:none;">F</button>
+      </div>
     `;
     root.appendChild(this.hudEl);
+    this.radarCtx = (this.hudEl.querySelector('#kb-radar') as HTMLCanvasElement).getContext('2d')!;
+
+    this.bindMobileControls(input);
 
     (this.lobbyEl.querySelector('#kb-start-btn') as HTMLButtonElement).addEventListener('click', (e) => {
       e.stopPropagation();
@@ -52,7 +65,32 @@ export class LobbyAndHud {
     });
   }
 
-  public update(region: string, hp: number, armor: number, weapon: string, ammo: string, alive: number, kills: number, prompt: string): void {
+  private bindMobileControls(input: InputManager): void {
+    const pad = this.hudEl.querySelector('#kb-mob-pad') as HTMLDivElement;
+    pad.addEventListener('touchmove', (e) => {
+      const t = e.touches;
+      if (!t) return;
+      const r = pad.getBoundingClientRect();
+      input.virtualX = Math.max(-1, Math.min(1, (t.clientX - (r.left + r.width / 2)) / 40));
+      input.virtualZ = Math.max(-1, Math.min(1, -((t.clientY - (r.top + r.height / 2)) / 40)));
+    });
+    pad.addEventListener('touchend', () => { input.virtualX = 0; input.virtualZ = 0; });
+
+    const fireBtn = this.hudEl.querySelector('#m-fire') as HTMLButtonElement;
+    fireBtn.addEventListener('touchstart', () => input.setVirtualFire(true));
+    fireBtn.addEventListener('touchend', () => input.setVirtualFire(false));
+    (this.hudEl.querySelector('#m-aim') as HTMLButtonElement).addEventListener('click', () => input.toggleVirtualAim());
+    (this.hudEl.querySelector('#m-act') as HTMLButtonElement).addEventListener('click', () => input.triggerInteract());
+  }
+
+  public showHitmarker(isHead: boolean): void {
+    const el = this.hudEl.querySelector('#kb-hit') as HTMLDivElement;
+    el.style.color = isHead ? '#facc15' : '#ef4444';
+    el.style.display = 'block';
+    setTimeout(() => (el.style.display = 'none'), 140);
+  }
+
+  public update(region: string, hp: number, armor: number, weapon: string, ammo: string, alive: number, kills: number, prompt: string, px: number, pz: number, yaw: number): void {
     (this.hudEl.querySelector('#kb-top') as HTMLDivElement).innerHTML =
       `📍 <strong>${region}</strong> | ❤️ ${hp} | 🛡️ ${armor} | 🎯 Leş: ${kills} | 👥 Kalan: ${alive}`;
     (this.hudEl.querySelector('#kb-bottom') as HTMLDivElement).innerHTML =
@@ -60,5 +98,26 @@ export class LobbyAndHud {
     const pEl = this.hudEl.querySelector('#kb-prompt') as HTMLDivElement;
     pEl.style.display = prompt ? 'block' : 'none';
     pEl.textContent = prompt;
+
+    // Canlı Radar Çizimi
+    const ctx = this.radarCtx;
+    ctx.fillStyle = '#0f291e';
+    ctx.fillRect(0, 0, 120, 120);
+    // Boğaz suyu şeridi
+    const seaX = 60 + (-1655 - px) * 0.08;
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(seaX - 4, 0, 8, 120);
+    // Oyuncu yön oku
+    ctx.save();
+    ctx.translate(60, 60);
+    ctx.rotate(yaw);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(5, 6);
+    ctx.lineTo(-5, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 }
