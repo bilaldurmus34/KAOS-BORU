@@ -1,5 +1,6 @@
-import { Color4, DirectionalLight, Engine, HemisphericLight, Scene, TransformNode, Vector3, WebGPUEngine } from '@babylonjs/core';
+import { Color3, Color4, DirectionalLight, Engine, HemisphericLight, MeshBuilder, Scene, TransformNode, Vector3, WebGPUEngine } from '@babylonjs/core';
 import { GameConfig } from '../core/GameConfig';
+import { SoundEngine } from '../core/SoundEngine';
 import { SoldierModel } from '../player/SoldierModel';
 import { CameraRig } from '../systems/CameraRig';
 import { EnemyBotSystem } from '../systems/EnemyBotSystem';
@@ -27,9 +28,9 @@ export class BaseScene {
     this.scene.clearColor = new Color4(0.46, 0.68, 0.88, 1);
 
     const hemi = new HemisphericLight('kbHemi', new Vector3(0, 1, 0), this.scene);
-    hemi.intensity = 0.72;
+    hemi.intensity = 0.75;
     const sun = new DirectionalLight('kbSun', new Vector3(-0.4, -0.8, 0.4), this.scene);
-    sun.intensity = 1.4;
+    sun.intensity = 1.45;
 
     this.world = new MarmaraWorld(this.scene);
     new ContinuousHighwayNetwork(this.scene, this.world);
@@ -52,6 +53,15 @@ export class BaseScene {
       if (e.code === 'Digit2') { this.combat.weaponIdx = 1; this.soldier.weapons.setActiveSlot(1); this.combat.ammoInMag = WEAPONS.at(1)!.magSize; }
       if (e.code === 'Digit3') { this.combat.weaponIdx = 2; this.soldier.weapons.setActiveSlot(2); this.combat.ammoInMag = WEAPONS.at(2)!.magSize; }
     });
+  }
+
+  private checkWall(pos: Vector3): boolean {
+    for (const b of this.world.buildingBounds) {
+      if (pos.x + 0.45 > b.minimumWorld.x && pos.x - 0.45 < b.maximumWorld.x && pos.z + 0.45 > b.minimumWorld.z && pos.z - 0.45 < b.maximumWorld.z && pos.y < b.maximumWorld.y) {
+        return true;
+      }
+    }
+    return false;
   }
 
   public update(dt: number): void {
@@ -92,17 +102,33 @@ export class BaseScene {
       this.camRig.setEyeHeight(GameConfig.PLAYER.eyeHeight * scaleY);
 
       if (st.fireHeld) {
+        const cam = this.camRig.getCamera();
         const fired = this.combat.tryFire(
-          this.camRig.getCamera(),
+          cam,
           (p, y) => this.camRig.addRecoil(p, y),
           (name, dmg) => {
             const res = this.enemies.damageMesh(name, dmg);
+            if (res.hit) {
+              SoundEngine.playHit(res.isHead);
+              this.hud.showHitmarker(res.isHead);
+            }
             if (res.eliminated) this.combat.kills++;
           }
         );
-        if (fired) this.soldier.triggerFireEffect();
+        if (fired) {
+          this.soldier.triggerFireEffect();
+          SoundEngine.playShot(this.combat.weaponIdx);
+          const start = cam.globalPosition.add(cam.getDirection(Vector3.Forward()).scale(0.8));
+          const end = start.add(cam.getDirection(Vector3.Forward()).scale(55));
+          const tracer = MeshBuilder.CreateLines('kbTracer', { points: [start, end] }, this.scene);
+          tracer.color = new Color3(1, 0.85, 0.25);
+          setTimeout(() => tracer.dispose(), 45);
+        }
       }
-      if (st.reloadPressed) this.combat.reload();
+      if (st.reloadPressed) {
+        this.combat.reload();
+        SoundEngine.playReload();
+      }
 
       const yaw = this.camRig.getYaw();
       const dir = new Vector3(Math.sin(yaw), 0, Math.cos(yaw)).scale(st.moveZ).add(new Vector3(Math.cos(yaw), 0, -Math.sin(yaw)).scale(st.moveX));
@@ -110,7 +136,11 @@ export class BaseScene {
         dir.normalize();
         this.soldier.root.rotation.y = Math.atan2(dir.x, dir.z);
         speed = (st.sprint && this.stance === 'stand' ? GameConfig.PLAYER.sprintSpeed : GameConfig.PLAYER.walkSpeed) * (this.stance === 'crouch' ? 0.6 : 1);
-        this.playerRoot.position.addInPlace(dir.scale(speed * dt));
+        const next = this.playerRoot.position.add(dir.scale(speed * dt));
+        if (!this.checkWall(next)) {
+          this.playerRoot.position.x = next.x;
+          this.playerRoot.position.z = next.z;
+        }
       }
 
       const gy = Math.max(-0.3, this.world.getHeightAt(this.playerRoot.position.x, this.playerRoot.position.z));
@@ -145,7 +175,10 @@ export class BaseScene {
       this.combat.isReloading ? 'Dolduruluyor...' : `${this.combat.ammoInMag} / ${this.combat.reserveAmmo}`,
       this.enemies.bots.length + 1,
       this.combat.kills,
-      prompt
+      prompt,
+      this.playerRoot.position.x,
+      this.playerRoot.position.z,
+      this.camRig.getYaw()
     );
   }
 }
