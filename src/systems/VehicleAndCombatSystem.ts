@@ -1,4 +1,4 @@
-import { Color3, Mesh, MeshBuilder, PBRMaterial, Ray, Scene, TransformNode, UniversalCamera, Vector3 } from '@babylonjs/core';
+import { Color3, Mesh, MeshBuilder, PBRMaterial, Ray, Scene, StandardMaterial, TransformNode, UniversalCamera, Vector3 } from '@babylonjs/core';
 import { MARMARA_REGIONS, MarmaraWorld } from '../world/MarmaraWorld';
 
 export interface WeaponSpec {
@@ -41,40 +41,78 @@ export class VehicleAndCombatSystem {
 
   private spawnVehicles(): void {
     const bodyMat = new PBRMaterial('kbVehBody', this.scene);
-    bodyMat.albedoColor = new Color3(0.2, 0.25, 0.17);
-    bodyMat.roughness = 0.45;
+    bodyMat.albedoColor = new Color3(0.22, 0.28, 0.18);
+    bodyMat.metallic = 0.35;
+    bodyMat.roughness = 0.42;
+
+    const bumperMat = new PBRMaterial('kbBumperMat', this.scene);
+    bumperMat.albedoColor = new Color3(0.1, 0.11, 0.12);
+    bumperMat.metallic = 0.8;
 
     const wheelMat = new PBRMaterial('kbWheelMat', this.scene);
-    wheelMat.albedoColor = new Color3(0.08, 0.08, 0.09);
+    wheelMat.albedoColor = new Color3(0.07, 0.07, 0.08);
     wheelMat.roughness = 0.85;
 
     const glassMat = new PBRMaterial('kbGlassMat', this.scene);
-    glassMat.albedoColor = new Color3(0.1, 0.22, 0.32);
+    glassMat.albedoColor = new Color3(0.14, 0.28, 0.38);
     glassMat.alpha = 0.65;
 
-    MARMARA_REGIONS.slice(0, 6).forEach((reg, idx) => {
+    const headLightMat = new StandardMaterial('kbHeadLight', this.scene);
+    headLightMat.emissiveColor = new Color3(1.0, 0.95, 0.75);
+
+    const tailLightMat = new StandardMaterial('kbTailLight', this.scene);
+    tailLightMat.emissiveColor = new Color3(0.95, 0.12, 0.12);
+
+    MARMARA_REGIONS.forEach((reg, idx) => {
       const root = new TransformNode(`veh_${idx}`, this.scene);
       const vx = reg.x + 14;
       const vz = reg.z + 10;
-      root.position.set(vx, Math.max(0.4, this.world.getHeightAt(vx, vz)), vz);
+      root.position.set(vx, Math.max(1.8, this.world.getHeightAt(vx, vz)), vz);
 
-      const chassis = MeshBuilder.CreateBox(`vChas_${idx}`, { width: 2.1, height: 0.72, depth: 4.3 }, this.scene);
+      const chassis = MeshBuilder.CreateBox(`vChas_${idx}`, { width: 2.15, height: 0.68, depth: 4.5 }, this.scene);
       chassis.parent = root;
       chassis.position.y = 0.72;
       chassis.material = bodyMat;
 
-      const cabin = MeshBuilder.CreateBox(`vCab_${idx}`, { width: 1.88, height: 0.68, depth: 2.2 }, this.scene);
+      const bumperF = MeshBuilder.CreateBox(`vBmpF_${idx}`, { width: 2.24, height: 0.28, depth: 0.35 }, this.scene);
+      bumperF.parent = root;
+      bumperF.position.set(0, 0.52, 2.25);
+      bumperF.material = bumperMat;
+
+      const bumperR = MeshBuilder.CreateBox(`vBmpR_${idx}`, { width: 2.24, height: 0.28, depth: 0.35 }, this.scene);
+      bumperR.parent = root;
+      bumperR.position.set(0, 0.52, -2.25);
+      bumperR.material = bumperMat;
+
+      const cabin = MeshBuilder.CreateBox(`vCab_${idx}`, { width: 1.9, height: 0.65, depth: 2.2 }, this.scene);
       cabin.parent = root;
-      cabin.position.set(0, 1.38, -0.2);
+      cabin.position.set(0, 1.36, -0.15);
       cabin.material = glassMat;
 
+      const roof = MeshBuilder.CreateBox(`vRoof_${idx}`, { width: 1.94, height: 0.1, depth: 2.25 }, this.scene);
+      roof.parent = root;
+      roof.position.set(0, 1.72, -0.15);
+      roof.material = bodyMat;
+
+      [-0.75, 0.75].forEach((lx, lIdx) => {
+        const hl = MeshBuilder.CreateSphere(`vHL_${idx}_${lIdx}`, { diameter: 0.22 }, this.scene);
+        hl.parent = root;
+        hl.position.set(lx, 0.78, 2.26);
+        hl.material = headLightMat;
+
+        const tl = MeshBuilder.CreateBox(`vTL_${idx}_${lIdx}`, { width: 0.28, height: 0.16, depth: 0.1 }, this.scene);
+        tl.parent = root;
+        tl.position.set(lx, 0.78, -2.26);
+        tl.material = tailLightMat;
+      });
+
       const wheels: Mesh[] = [];
-      const wOffsets = [[-1.08, 1.35], [1.08, 1.35], [-1.08, -1.35], [1.08, -1.35]];
+      const wOffsets = [[-1.12, 1.4], [1.12, 1.4], [-1.12, -1.4], [1.12, -1.4]];
       wOffsets.forEach(([wx, wz], wIdx) => {
-        const w = MeshBuilder.CreateCylinder(`vWheel_${idx}_${wIdx}`, { diameter: 0.78, height: 0.32, tessellation: 18 }, this.scene);
+        const w = MeshBuilder.CreateCylinder(`vWheel_${idx}_${wIdx}`, { diameter: 0.84, height: 0.36, tessellation: 20 }, this.scene);
         w.rotation.z = Math.PI / 2;
         w.parent = root;
-        w.position.set(wx, 0.4, wz);
+        w.position.set(wx, 0.42, wz);
         w.material = wheelMat;
         wheels.push(w);
       });
@@ -118,7 +156,7 @@ export class VehicleAndCombatSystem {
   public updateVehicles(dt: number, throttle: number, steer: number): void {
     if (!this.mounted) return;
     const v = this.mounted;
-    v.speed += (throttle * 26 - v.speed) * Math.min(1, dt * 3.5);
+    v.speed += (throttle * 28 - v.speed) * Math.min(1, dt * 3.5);
     v.steerAngle += (steer * 0.45 - v.steerAngle) * Math.min(1, dt * 8);
 
     if (Math.abs(v.speed) > 0.3) {
@@ -126,7 +164,7 @@ export class VehicleAndCombatSystem {
     }
     const fwd = new Vector3(Math.sin(v.root.rotation.y), 0, Math.cos(v.root.rotation.y));
     v.root.position.addInPlace(fwd.scale(v.speed * dt));
-    v.root.position.y = Math.max(0.35, this.world.getHeightAt(v.root.position.x, v.root.position.z));
+    v.root.position.y = Math.max(1.8, this.world.getHeightAt(v.root.position.x, v.root.position.z));
 
     v.wheels.forEach((w, idx) => {
       w.rotation.x += v.speed * dt * 2.5;
