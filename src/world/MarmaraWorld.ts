@@ -40,6 +40,7 @@ export class MarmaraWorld {
 
   constructor(private readonly scene: Scene) {
     this.terrainMat = HighDetailPbrTextures.createTerrainMaterial(scene);
+    this.terrainMat.backFaceCulling = false;
     this.buildWaterAndBridges();
     this.buildSultanahmetAndCityBlocks();
   }
@@ -221,7 +222,7 @@ export class MarmaraWorld {
         const b = a + 1;
         const c = a + subs + 1;
         const d = c + 1;
-        indices.push(a, c, b, b, c, d);
+        indices.push(a, b, c, b, d, c);
       }
     }
 
