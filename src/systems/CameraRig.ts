@@ -50,7 +50,7 @@ export class CameraRig {
     } else {
       const right = new Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
       const desired = headPos.subtract(forward.scale(3.4)).add(right.scale(0.55)).add(new Vector3(0, 0.35, 0));
-      this.camera.position.lerpInPlace(desired, Math.min(1, dt * 18));
+      Vector3.LerpToRef(this.camera.position, desired, Math.min(1, dt * 18), this.camera.position);
     }
 
     this.camera.setTarget(headPos.add(forward.scale(25)));
