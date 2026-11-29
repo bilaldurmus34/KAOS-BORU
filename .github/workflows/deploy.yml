@@ -29,7 +29,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Scan All GLB Models Recursively
+      - name: Download 150 GLB Models Automatically
+        run: python3 indir_120_150_glb.py || true
+
+      - name: Scan All GLB Models
         run: |
           node -e "
           const fs = require('fs');
@@ -47,7 +50,6 @@ jobs:
           }
           walk('public/models');
           fs.writeFileSync('public/models/manifest.json', JSON.stringify(results, null, 2));
-          console.log('Bulunan GLB sayisi:', results.length);
           "
 
       - name: Typecheck
