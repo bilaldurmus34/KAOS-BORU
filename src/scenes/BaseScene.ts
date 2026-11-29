@@ -1,4 +1,4 @@
-import { Color3, Color4, DirectionalLight, Engine, HemisphericLight, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3, WebGPUEngine } from '@babylonjs/core';
+import { Color3, Color4, DefaultRenderingPipeline, DirectionalLight, Engine, HemisphericLight, MeshBuilder, Scene, StandardMaterial, TransformNode, Vector3, WebGPUEngine } from '@babylonjs/core';
 import { GameConfig } from '../core/GameConfig';
 import { SoundEngine } from '../core/SoundEngine';
 import { SoldierModel } from '../player/SoldierModel';
@@ -54,6 +54,17 @@ export class BaseScene {
     this.soldier = new SoldierModel(this.scene, this.playerRoot);
     this.camRig = new CameraRig(this.scene, this.playerRoot);
     this.soldier.setPerspective('TPS', this.camRig.getCamera());
+
+    // Gerçek 4x MSAA + FXAA + Keskinleştirme (Sharpen) Pipeline
+    const pipe = new DefaultRenderingPipeline('kb4xMsaaPipe', true, this.scene, [this.camRig.getCamera()]);
+    pipe.samples = 4;
+    pipe.fxaaEnabled = true;
+    pipe.sharpenEnabled = true;
+    pipe.sharpen.edgeAmount = 0.35;
+    pipe.imageProcessingEnabled = true;
+    pipe.imageProcessing.contrast = 1.12;
+    pipe.imageProcessing.exposure = 1.05;
+
     this.world.updateChunks(this.playerRoot.position, 1500);
 
     window.addEventListener('keydown', (e) => {
