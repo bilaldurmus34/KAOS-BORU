@@ -39,7 +39,7 @@ export class SoldierModel {
     for (let i = 0; i < 110; i++) {
       ctx.fillStyle = i % 3 === 0 ? '#1b2616' : i % 3 === 1 ? '#455738' : '#585239';
       ctx.beginPath();
-      ctx.ellipse((i * 53) % 256, (i * 97) % 256, 18, 11, (i * 0.4) % Math.PI, 0, Math.PI * 2);
+      ctx.arc((i * 53) % 256, (i * 97) % 256, 15, 0, Math.PI * 2);
       ctx.fill();
     }
     camoTex.update();
@@ -61,7 +61,6 @@ export class SoldierModel {
     visorMat.metallic = 0.9;
     visorMat.roughness = 0.12;
 
-    // Pürüzsüz 24-segment anatomik gövde, omuz, kafa ve kask
     const torso = MeshBuilder.CreateCylinder('kbTorso', { diameterTop: 0.45, diameterBottom: 0.34, height: 0.62, tessellation: 24 }, scene);
     torso.parent = this.bodyGroup;
     torso.position.y = 1.16;
