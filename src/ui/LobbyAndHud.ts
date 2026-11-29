@@ -117,6 +117,7 @@ export class LobbyAndHud {
       e.stopPropagation();
       this.lobbyEl.remove();
       this.hudEl.style.display = 'block';
+      document.body.style.cursor = 'none';
       onStart();
     });
   }
@@ -124,6 +125,7 @@ export class LobbyAndHud {
   public toggleMap(): void {
     this.isMapOpen = !this.isMapOpen;
     this.mapModal.style.display = this.isMapOpen ? 'flex' : 'none';
+    document.body.style.cursor = this.isMapOpen ? 'default' : 'none';
     if (this.isMapOpen) {
       this.inputRef.setEnabled(false);
       try { document.exitPointerLock(); } catch {}
@@ -167,6 +169,7 @@ export class LobbyAndHud {
 
   public update(region: string, hp: number, armor: number, weapon: string, ammo: string, alive: number, kills: number, zoneR: number, prompt: string, px: number, pz: number, yaw: number): void {
     if (hp <= 0) {
+      document.body.style.cursor = 'default';
       try { document.exitPointerLock(); } catch {}
       (this.deathEl.querySelector('#kb-death-stat') as HTMLParagraphElement).textContent = `Bölge: ${region} • Toplam Leş: ${kills}`;
       this.deathEl.style.display = 'flex';
