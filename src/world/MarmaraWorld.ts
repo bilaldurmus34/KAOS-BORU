@@ -1,6 +1,7 @@
 import {
   BoundingInfo,
   Color3,
+  DynamicTexture,
   Mesh,
   MeshBuilder,
   PBRMaterial,
@@ -40,12 +41,11 @@ export class MarmaraWorld {
   constructor(private readonly scene: Scene) {
     this.terrainMat = HighDetailPbrTextures.createTerrainMaterial(scene);
     this.buildWaterAndBridges();
+    this.buildSultanahmetAndCityBlocks();
   }
 
   public getHeightAt(x: number, z: number): number {
-    // İstanbul Boğazı su kanalı (-1695 ile -1615 arası)
     if (x > -1695 && x < -1615) return -3.8;
-    // İzmit Körfezi ve Sapanca Gölü
     if (x > -880 && x < -340 && z < -220) return -3.2;
     if (Math.hypot(x - 240, z + 260) < 130) return -2.6;
 
@@ -65,23 +65,104 @@ export class MarmaraWorld {
 
     const asphaltMat = HighDetailPbrTextures.createAsphaltMaterial(this.scene);
     const towerMat = new PBRMaterial('bridgeTowerPBR', this.scene);
-    towerMat.albedoColor = new Color3(0.75, 0.78, 0.82);
+    towerMat.albedoColor = new Color3(0.76, 0.79, 0.84);
     towerMat.metallic = 0.75;
     towerMat.roughness = 0.3;
 
-    // 15 Temmuz Şehitler & FSM Boğaz Köprüleri
-    [115, 420].forEach((bz, idx) => {
+    const bridgeZs = new Array<number>(115, 420);
+    bridgeZs.forEach((bz, idx) => {
       const deck = MeshBuilder.CreateBox(`bosphorusDeck_${idx}`, { width: 220, height: 1.1, depth: 15 }, this.scene);
       deck.position.set(-1655, 13.5, bz);
       deck.material = asphaltMat;
       deck.isPickable = false;
 
-      [-1705, -1605].forEach((tx, tIdx) => {
+      const pylons = new Array<number>(-1705, -1605);
+      pylons.forEach((tx, tIdx) => {
         const pylon = MeshBuilder.CreateBox(`bridgePylon_${idx}_${tIdx}`, { width: 3.2, height: 42, depth: 17 }, this.scene);
         pylon.position.set(tx, 20, bz);
         pylon.material = towerMat;
         pylon.isPickable = false;
       });
+    });
+  }
+
+  private createFacadeMat(): PBRMaterial {
+    const tex = new DynamicTexture('kbFacadeTex', { width: 256, height: 256 }, this.scene, true);
+    const ctx = tex.getContext();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(0, 0, 256, 256);
+
+    for (let y = 14; y < 245; y += 36) {
+      for (let x = 14; x < 245; x += 36) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x, y, 22, 24);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x + 2, y + 2, 18, 9);
+      }
+    }
+    tex.update();
+
+    const mat = new PBRMaterial('kbFacadePBR', this.scene);
+    mat.albedoTexture = tex;
+    mat.roughness = 0.55;
+    return mat;
+  }
+
+  private buildSultanahmetAndCityBlocks(): void {
+    const facadeMat = this.createFacadeMat();
+    const stoneMat = new PBRMaterial('kbStonePBR', this.scene);
+    stoneMat.albedoColor = new Color3(0.88, 0.85, 0.78);
+    stoneMat.roughness = 0.65;
+
+    const domeMat = new PBRMaterial('kbDomePBR', this.scene);
+    domeMat.albedoColor = new Color3(0.26, 0.34, 0.42);
+    domeMat.metallic = 0.55;
+    domeMat.roughness = 0.35;
+
+    // Sultanahmet Camii (-1825, -195)
+    const mx = -1825;
+    const mz = -195;
+    const my = this.getHeightAt(mx, mz);
+
+    const hall = MeshBuilder.CreateBox('mosqueHall', { width: 28, height: 12, depth: 28 }, this.scene);
+    hall.position.set(mx, my + 6, mz);
+    hall.material = stoneMat;
+    hall.isPickable = false;
+
+    const mainDome = MeshBuilder.CreateSphere('mosqueMainDome', { diameter: 20, slice: 0.5, segments: 24 }, this.scene);
+    mainDome.position.set(mx, my + 12, mz);
+    mainDome.material = domeMat;
+    mainDome.isPickable = false;
+
+    const minarets = [[-16, -16], [16, -16], [-16, 16], [16, 16]];
+    minarets.forEach(([ox, oz], idx) => {
+      const m = MeshBuilder.CreateCylinder(`minaret_${idx}`, { diameter: 1.8, height: 32, tessellation: 16 }, this.scene);
+      m.position.set(mx + ox, my + 16, mz + oz);
+      m.material = stoneMat;
+      m.isPickable = false;
+
+      const cone = MeshBuilder.CreateCylinder(`minCone_${idx}`, { diameterTop: 0.1, diameterBottom: 2.0, height: 5, tessellation: 16 }, this.scene);
+      cone.position.set(mx + ox, my + 34.5, mz + oz);
+      cone.material = domeMat;
+      cone.isPickable = false;
+    });
+
+    // Tüm 11 bölgeye çok katlı pencereli binalar
+    MARMARA_REGIONS.forEach((reg, rIdx) => {
+      for (let i = 0; i < 6; i++) {
+        const bx = reg.x + (i % 3 - 1) * 32 + 18;
+        const bz = reg.z + (Math.floor(i / 3) === 0 ? -34 : 34);
+        const by = this.getHeightAt(bx, bz);
+        if (by < 0.35) continue;
+
+        const h = reg.district === 'Maslak' ? 32 + (i % 3) * 10 : 12 + (i % 3) * 5;
+        const bld = MeshBuilder.CreateBox(`cityTower_${rIdx}_${i}`, { width: 13, height: h, depth: 13 }, this.scene);
+        bld.position.set(bx, by + h / 2, bz);
+        bld.material = facadeMat;
+        bld.isPickable = false;
+        bld.computeWorldMatrix(true);
+        this.buildingBounds.push(bld.getBoundingInfo());
+      }
     });
   }
 
