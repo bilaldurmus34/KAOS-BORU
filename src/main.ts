@@ -11,7 +11,7 @@ async function bootstrap(): Promise<void> {
   const em = await EngineManager.create(canvas, platform);
   const input = new InputManager(canvas);
 
-  const hud = new LobbyAndHud(uiRoot, platform, em.backend, () => {
+  const hud = new LobbyAndHud(uiRoot, platform, em.backend, input, () => {
     input.setEnabled(true);
   });
 
