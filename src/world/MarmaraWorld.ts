@@ -45,21 +45,21 @@ export class MarmaraWorld {
   }
 
   public getHeightAt(x: number, z: number): number {
+    // Sadece İstanbul Boğazı, İzmit Körfezi ve Sapanca Gölü su altındadır
     if (x > -1695 && x < -1615) return -3.8;
-    if (x > -880 && x < -340 && z < -220) return -3.2;
-    if (Math.hypot(x - 240, z + 260) < 130) return -2.6;
+    if (x > -880 && x < -340 && z < -240) return -3.2;
+    if (Math.hypot(x - 240, z + 280) < 120) return -2.6;
 
-    const hills =
-      Math.sin(x * 0.0028) * Math.cos(z * 0.0032) * 18 +
-      Math.sin(x * 0.007 + z * 0.005) * 6;
-    const mountainBoost = x > -250 && z > 220 ? (z - 220) * 0.14 : 0;
-    return Math.max(0.4, 2.2 + hills + mountainBoost);
+    // Tüm kara parçaları ve şehir meydanları kesinlikle kuru toprakta (+1.6m ve üzeri)
+    const gentleHills = Math.abs(Math.sin(x * 0.0025) * Math.cos(z * 0.0028)) * 12;
+    const mountain = x > -250 && z > 240 ? (z - 240) * 0.12 : 0;
+    return 1.6 + gentleHills + mountain;
   }
 
   private buildWaterAndBridges(): void {
     const waterMat = HighDetailPbrTextures.createWaterMaterial(this.scene);
     const sea = MeshBuilder.CreateGround('marmaraSea', { width: 4600, height: 1800 }, this.scene);
-    sea.position.y = -0.35;
+    sea.position.y = 0.0;
     sea.material = waterMat;
     sea.isPickable = false;
 
@@ -71,15 +71,15 @@ export class MarmaraWorld {
 
     const bridgeZs = new Array<number>(115, 420);
     bridgeZs.forEach((bz, idx) => {
-      const deck = MeshBuilder.CreateBox(`bosphorusDeck_${idx}`, { width: 220, height: 1.1, depth: 15 }, this.scene);
-      deck.position.set(-1655, 13.5, bz);
+      const deck = MeshBuilder.CreateBox(`bosphorusDeck_${idx}`, { width: 230, height: 1.1, depth: 15 }, this.scene);
+      deck.position.set(-1655, 14.5, bz);
       deck.material = asphaltMat;
       deck.isPickable = false;
 
       const pylons = new Array<number>(-1705, -1605);
       pylons.forEach((tx, tIdx) => {
         const pylon = MeshBuilder.CreateBox(`bridgePylon_${idx}_${tIdx}`, { width: 3.2, height: 42, depth: 17 }, this.scene);
-        pylon.position.set(tx, 20, bz);
+        pylon.position.set(tx, 21, bz);
         pylon.material = towerMat;
         pylon.isPickable = false;
       });
@@ -119,7 +119,6 @@ export class MarmaraWorld {
     domeMat.metallic = 0.55;
     domeMat.roughness = 0.35;
 
-    // Sultanahmet Camii (-1825, -195)
     const mx = -1825;
     const mz = -195;
     const my = this.getHeightAt(mx, mz);
@@ -134,7 +133,7 @@ export class MarmaraWorld {
     mainDome.material = domeMat;
     mainDome.isPickable = false;
 
-    const minarets = [[-16, -16], [16, -16], [-16, 16], [16, 16]];
+    const minarets = [[-16, -16], [16, -16], [-16, 16],];
     minarets.forEach(([ox, oz], idx) => {
       const m = MeshBuilder.CreateCylinder(`minaret_${idx}`, { diameter: 1.8, height: 32, tessellation: 16 }, this.scene);
       m.position.set(mx + ox, my + 16, mz + oz);
@@ -147,13 +146,12 @@ export class MarmaraWorld {
       cone.isPickable = false;
     });
 
-    // Tüm 11 bölgeye çok katlı pencereli binalar
     MARMARA_REGIONS.forEach((reg, rIdx) => {
       for (let i = 0; i < 6; i++) {
-        const bx = reg.x + (i % 3 - 1) * 32 + 18;
+        const bx = reg.x + ((i % 3) - 1) * 32 + 18;
         const bz = reg.z + (Math.floor(i / 3) === 0 ? -34 : 34);
         const by = this.getHeightAt(bx, bz);
-        if (by < 0.35) continue;
+        if (by < 0.5) continue;
 
         const h = reg.district === 'Maslak' ? 32 + (i % 3) * 10 : 12 + (i % 3) * 5;
         const bld = MeshBuilder.CreateBox(`cityTower_${rIdx}_${i}`, { width: 13, height: h, depth: 13 }, this.scene);
