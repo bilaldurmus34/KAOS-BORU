@@ -32,6 +32,13 @@ export class AssetRegistry {
     return this.manifestPaths;
   }
 
+  public getPathsByKeyword(keywords: string[]): string[] {
+    return this.manifestPaths.filter((p) => {
+      const low = p.toLowerCase();
+      return keywords.some((k) => low.includes(k));
+    });
+  }
+
   public async getTemplate(relPath: string, targetMaxDim: number): Promise<GlbTemplate | null> {
     const key = `${relPath}_${targetMaxDim}`;
     const cached = this.cache.get(key);
