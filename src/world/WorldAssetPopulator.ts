@@ -1,63 +1,67 @@
-import { Scene, Vector3 } from '@babylonjs/core';
-import { AssetRegistry } from '../core/AssetRegistry';
+import { Color3, MeshBuilder, PBRMaterial, Scene, StandardMaterial } from '@babylonjs/core';
 import { MARMARA_REGIONS, MarmaraWorld } from './MarmaraWorld';
 
 export class WorldAssetPopulator {
-  public readonly registry: AssetRegistry;
-
-  constructor(scene: Scene, private readonly world: MarmaraWorld) {
-    this.registry = new AssetRegistry(scene);
-    this.populateAll();
+  constructor(private readonly scene: Scene, private readonly world: MarmaraWorld) {
+    this.buildRichEnvironment();
   }
 
-  private async populateAll(): Promise<void> {
-    const allPaths = await this.registry.loadManifest();
-    if (allPaths.length === 0) return;
+  private buildRichEnvironment(): void {
+    const trunkMat = new PBRMaterial('kbTrunkPBR', this.scene);
+    trunkMat.albedoColor = new Color3(0.28, 0.19, 0.11);
+    trunkMat.roughness = 0.9;
 
-    const naturePool = allPaths.filter((p) => /tree|pine|oak|bush|plant|rock|stone|grass|log/i.test(p));
-    const vehiclePool = allPaths.filter((p) => /car|jeep|truck|vehicle|heli|tank|buggy|van|suv|taxi|police/i.test(p));
-    const buildingPool = allPaths.filter((p) => !naturePool.includes(p) && !vehiclePool.includes(p));
+    const leafMat = new PBRMaterial('kbLeafPBR', this.scene);
+    leafMat.albedoColor = new Color3(0.11, 0.32, 0.13);
+    leafMat.roughness = 0.8;
 
-    const activeNature = naturePool.length > 0 ? naturePool : allPaths.slice(0, 10);
-    const activeBuildings = buildingPool.length > 0 ? buildingPool : allPaths;
+    const baseTrunk = MeshBuilder.CreateCylinder('bTrunk', { diameter: 0.45, height: 3.5, tessellation: 10 }, this.scene);
+    baseTrunk.material = trunkMat;
+    baseTrunk.isVisible = false;
 
-    // 1. Harita geneline 320 adet CC0 ağaç, kaya ve doğa objesi
-    for (let i = 0; i < 320; i++) {
+    const baseCrown = MeshBuilder.CreateCylinder('bCrown', { diameterTop: 0.2, diameterBottom: 3.8, height: 5.5, tessellation: 12 }, this.scene);
+    baseCrown.material = leafMat;
+    baseCrown.isVisible = false;
+
+    for (let i = 0; i < 360; i++) {
       const tx = -1900 + ((i * 113) % 3450);
       const tz = -540 + ((i * 157) % 1080);
       const ty = this.world.getHeightAt(tx, tz);
-      if (ty < 0.35 || ty > 95) continue;
+      if (ty < 0.8) continue;
 
-      const path = activeNature.at(i % activeNature.length)!;
-      const isRock = /rock|stone/i.test(path);
-      await this.registry.spawnInstance(path, `nat_${i}`, new Vector3(tx, ty, tz), (i * 0.7) % Math.PI, isRock ? 2.6 : 7.8);
+      const t = baseTrunk.createInstance(`t_${i}`);
+      t.position.set(tx, ty + 1.75, tz);
+      t.isPickable = false;
+
+      const c = baseCrown.createInstance(`c_${i}`);
+      c.position.set(tx, ty + 5.2, tz);
+      c.isPickable = false;
     }
 
-    // 2. Her bölgeye 14 adet CC0 bina, kule, duvar ve şehir yapısı (Toplam 154+ yapı)
-    for (let rIdx = 0; rIdx < MARMARA_REGIONS.length; rIdx++) {
-      const reg = MARMARA_REGIONS.at(rIdx)!;
-      for (let i = 0; i < 14; i++) {
-        const col = (i % 4) - 1.5;
-        const row = Math.floor(i / 4) - 1.5;
-        const bx = reg.x + col * 24;
-        const bz = reg.z + row * 24;
-        const by = this.world.getHeightAt(bx, bz);
-        if (by < 0.35) continue;
+    const poleMat = new PBRMaterial('kbPolePBR', this.scene);
+    poleMat.albedoColor = new Color3(0.18, 0.2, 0.22);
+    poleMat.metallic = 0.85;
 
-        const path = activeBuildings.at((rIdx * 7 + i) % activeBuildings.length)!;
-        await this.registry.spawnInstance(path, `cityBld_${rIdx}_${i}`, new Vector3(bx, by, bz), (i % 4) * (Math.PI / 2), 9.5);
+    const lampMat = new StandardMaterial('kbLampMat', this.scene);
+    lampMat.emissiveColor = new Color3(1.0, 0.88, 0.6);
+
+    MARMARA_REGIONS.forEach((reg, idx) => {
+      for (let k = 0; k < 4; k++) {
+        const lx = reg.x + (k - 1.5) * 16;
+        const lz = reg.z + 12;
+        const ly = this.world.getHeightAt(lx, lz);
+        if (ly < 0.8) continue;
+
+        const pole = MeshBuilder.CreateCylinder(`pole_${idx}_${k}`, { diameter: 0.2, height: 6.2, tessellation: 8 }, this.scene);
+        pole.position.set(lx, ly + 3.1, lz);
+        pole.material = poleMat;
+        pole.isPickable = false;
+
+        const bulb = MeshBuilder.CreateSphere(`bulb_${idx}_${k}`, { diameter: 0.5, segments: 8 }, this.scene);
+        bulb.position.set(lx, ly + 6.2, lz);
+        bulb.material = lampMat;
+        bulb.isPickable = false;
       }
-    }
-
-    // 3. Bölgelere CC0 araçlar
-    const activeVeh = vehiclePool.length > 0 ? vehiclePool : allPaths.slice(-6);
-    for (let rIdx = 0; rIdx < MARMARA_REGIONS.length; rIdx++) {
-      const reg = MARMARA_REGIONS.at(rIdx)!;
-      const vx = reg.x + 12;
-      const vz = reg.z - 12;
-      const vy = Math.max(0.35, this.world.getHeightAt(vx, vz));
-      const path = activeVeh.at(rIdx % activeVeh.length)!;
-      await this.registry.spawnInstance(path, `cityVeh_${rIdx}`, new Vector3(vx, vy, vz), (rIdx * 0.5) % Math.PI, 4.4);
-    }
+    });
   }
 }
