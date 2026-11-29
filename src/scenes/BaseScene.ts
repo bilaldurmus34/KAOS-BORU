@@ -46,12 +46,12 @@ export class BaseScene {
     this.enemies = new EnemyBotSystem(this.scene, this.world);
 
     this.playerRoot = new TransformNode('kbPlayerRoot', this.scene);
-    this.playerRoot.position.set(-1860, 240, -160);
+    this.playerRoot.position.set(-2450, 235, 80);
 
     this.soldier = new SoldierModel(this.scene, this.playerRoot);
     this.camRig = new CameraRig(this.scene, this.playerRoot);
     this.soldier.setPerspective('TPS', this.camRig.getCamera());
-    this.world.updateChunks(this.playerRoot.position, 650);
+    this.world.updateChunks(this.playerRoot.position, 850);
 
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyG' && this.brCore.stage === 'landed') {
@@ -126,10 +126,10 @@ export class BaseScene {
       if (dir.lengthSquared() > 0.001) {
         dir.normalize();
         this.soldier.root.rotation.y = Math.atan2(dir.x, dir.z);
-        this.playerRoot.position.addInPlace(dir.scale(24 * dt));
+        this.playerRoot.position.addInPlace(dir.scale(26 * dt));
       }
       this.playerRoot.position.y -= 16 * dt;
-      const gy = Math.max(1.6, this.world.getHeightAt(this.playerRoot.position.x, this.playerRoot.position.z));
+      const gy = Math.max(1.8, this.world.getHeightAt(this.playerRoot.position.x, this.playerRoot.position.z));
       if (this.playerRoot.position.y <= gy) {
         this.playerRoot.position.y = gy;
         this.grounded = true;
@@ -215,7 +215,7 @@ export class BaseScene {
           }
         }
 
-        const gy = Math.max(-0.3, this.world.getHeightAt(this.playerRoot.position.x, this.playerRoot.position.z));
+        const gy = Math.max(0.2, this.world.getHeightAt(this.playerRoot.position.x, this.playerRoot.position.z));
         if (this.playerRoot.position.y <= gy + 0.08 && this.vy <= 0) this.grounded = true;
         if (st.jumpPressed && this.grounded) {
           this.stance = 'stand';
@@ -246,7 +246,7 @@ export class BaseScene {
       this.combat.health = Math.max(0, this.combat.health - dmg);
     });
     this.soldier.update(dt, speed, scaleY, st.aimHeld);
-    this.world.updateChunks(this.playerRoot.position, 650);
+    this.world.updateChunks(this.playerRoot.position, 850);
 
     const reg = this.world.getNearestRegion(this.playerRoot.position);
     const w = WEAPONS.at(this.combat.weaponIdx)!;
