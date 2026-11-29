@@ -92,8 +92,8 @@ export class SoldierModel {
     this.rightArm = this.createSmoothLimb('kbRightArm', 0.28, 1.4, 0.54, 0.105, camoMat, skinMat);
 
     this.weapons = new WeaponViewModel(scene);
-    this.weapons.root.parent = this.rightArm;
-    this.weapons.root.position.set(0, -0.45, 0.28);
+    this.weapons.root.parent = this.bodyGroup;
+    this.weapons.root.position.set(0.24, 1.24, 0.32);
 
     this.muzzleFlash = MeshBuilder.CreateSphere('kbMuzzleFlash', { diameter: 0.22 }, scene);
     this.muzzleFlash.parent = this.weapons.root;
@@ -135,8 +135,8 @@ export class SoldierModel {
     this.weapons.setFpsArmsVisible(!isTps);
 
     if (isTps) {
-      this.weapons.root.parent = this.rightArm;
-      this.weapons.root.position.set(0, -0.45, 0.28);
+      this.weapons.root.parent = this.bodyGroup;
+      this.weapons.root.position.set(0.24, 1.24, 0.32);
       this.weapons.root.rotation.set(0, 0, 0);
     } else {
       this.weapons.root.parent = camera;
@@ -170,7 +170,7 @@ export class SoldierModel {
       this.rightArm.rotation.x = isAiming ? -1.1 : -0.65;
     }
 
-    if (this.weapons.root.parent !== this.rightArm) {
+    if (this.weapons.root.parent !== this.bodyGroup) {
       const tx = isAiming ? 0.0 : 0.2;
       const ty = isAiming ? -0.13 : -0.2;
       this.weapons.root.position.x += (tx - this.weapons.root.position.x) * Math.min(1, dt * 14);
