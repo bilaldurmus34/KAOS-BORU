@@ -1,7 +1,7 @@
 import { Color3, Mesh, MeshBuilder, PBRMaterial, Scene, StandardMaterial, TransformNode, Vector3 } from '@babylonjs/core';
 import { MarmaraWorld } from '../world/MarmaraWorld';
 
-export type DropStage = 'plane' | 'parachute' | 'landed';
+export type DropStage = 'lobby' | 'plane' | 'parachute' | 'landed';
 
 interface GrenadeObj {
   mesh: Mesh;
@@ -10,9 +10,9 @@ interface GrenadeObj {
 }
 
 export class BattleRoyaleCore {
-  public stage: DropStage = 'plane';
-  public zoneRadius = 1600;
-  public readonly zoneCenter = new Vector3(100, 0, 120);
+  public stage: DropStage = 'lobby';
+  public zoneRadius = 2950;
+  public readonly zoneCenter = new Vector3(50, 0, 80);
   private readonly planeRoot: TransformNode;
   private readonly canopy: Mesh;
   private readonly zoneWall: Mesh;
@@ -33,6 +33,7 @@ export class BattleRoyaleCore {
     wing.parent = this.planeRoot;
     wing.position.y = 1.2;
     wing.material = bodyMat;
+    this.planeRoot.setEnabled(false);
 
     this.canopy = MeshBuilder.CreateSphere('paraCanopy', { diameter: 5.5, slice: 0.5, segments: 18 }, scene);
     const pMat = new PBRMaterial('paraMat', scene);
@@ -40,12 +41,18 @@ export class BattleRoyaleCore {
     this.canopy.material = pMat;
     this.canopy.isVisible = false;
 
-    this.zoneWall = MeshBuilder.CreateCylinder('safeZoneCyl', { diameter: 2, height: 180, tessellation: 48, sideOrientation: Mesh.DOUBLESIDE }, scene);
+    this.zoneWall = MeshBuilder.CreateCylinder('safeZoneCyl', { diameter: 2, height: 220, tessellation: 64, sideOrientation: Mesh.DOUBLESIDE }, scene);
     const zMat = new StandardMaterial('zoneMat', scene);
     zMat.emissiveColor = new Color3(0.1, 0.55, 1.0);
-    zMat.alpha = 0.22;
+    zMat.alpha = 0.18;
     this.zoneWall.material = zMat;
     this.zoneWall.isPickable = false;
+  }
+
+  public startPlaneFlight(playerRoot: TransformNode): void {
+    this.stage = 'plane';
+    this.planeRoot.setEnabled(true);
+    playerRoot.position.set(-2450, 235, 80);
   }
 
   public jump(): void {
@@ -70,9 +77,12 @@ export class BattleRoyaleCore {
   }
 
   public update(dt: number, playerRoot: TransformNode, onZoneDmg: (d: number) => void, onExplode: (pos: Vector3, rad: number) => void): void {
-    this.zoneRadius = Math.max(95, this.zoneRadius - dt * 2.5);
-    this.zoneWall.position.set(this.zoneCenter.x, 45, this.zoneCenter.z);
+    this.zoneWall.position.set(this.zoneCenter.x, 60, this.zoneCenter.z);
     this.zoneWall.scaling.set(this.zoneRadius, 1, this.zoneRadius);
+
+    if (this.stage === 'lobby') return;
+
+    this.zoneRadius = Math.max(120, this.zoneRadius - dt * 2.2);
 
     if (this.stage === 'plane') {
       playerRoot.position.x += 62 * dt;
