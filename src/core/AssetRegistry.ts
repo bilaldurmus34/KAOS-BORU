@@ -32,13 +32,6 @@ export class AssetRegistry {
     return this.manifestPaths;
   }
 
-  public getPathsByKeyword(keywords: string[]): string[] {
-    return this.manifestPaths.filter((p) => {
-      const low = p.toLowerCase();
-      return keywords.some((k) => low.includes(k));
-    });
-  }
-
   public async getTemplate(relPath: string, targetMaxDim: number): Promise<GlbTemplate | null> {
     const key = `${relPath}_${targetMaxDim}`;
     const cached = this.cache.get(key);
@@ -46,27 +39,38 @@ export class AssetRegistry {
 
     try {
       const res = await SceneLoader.ImportMeshAsync('', this.getBaseModelsUrl(), relPath, this.scene);
-      const root = res.meshes.at(0);
-      if (!root) return null;
-
-      root.rotationQuaternion = null;
-      root.computeWorldMatrix(true);
-      const b = root.getHierarchyBoundingVectors(true);
-      const maxDim = Math.max(0.05, b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z);
-      const scale = targetMaxDim / maxDim;
-      const offsetY = -b.min.y * scale;
-
       const validMeshes = res.meshes.filter((m): m is Mesh => m instanceof Mesh && m.getTotalVertices() > 0);
+      if (validMeshes.length === 0) return null;
+
+      let minX = Infinity, minY = Infinity, minZ = Infinity;
+      let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+
       validMeshes.forEach((m) => {
+        m.computeWorldMatrix(true);
+        const bi = m.getBoundingInfo().boundingBox;
+        minX = Math.min(minX, bi.minimumWorld.x);
+        minY = Math.min(minY, bi.minimumWorld.y);
+        minZ = Math.min(minZ, bi.minimumWorld.z);
+        maxX = Math.max(maxX, bi.maximumWorld.x);
+        maxY = Math.max(maxY, bi.maximumWorld.y);
+        maxZ = Math.max(maxZ, bi.maximumWorld.z);
         m.isVisible = false;
         m.isPickable = false;
       });
-      root.setEnabled(false);
+
+      const span = Math.max(maxX - minX, maxY - minY, maxZ - minZ);
+      const safeSpan = Number.isFinite(span) && span > 0.001 ? span : 1;
+      const scale = Math.max(0.05, Math.min(50, targetMaxDim / safeSpan));
+      const offsetY = Number.isFinite(minY) ? -minY * scale : 0;
+
+      const root = res.meshes.at(0) as TransformNode;
+      if (root) root.setEnabled(false);
 
       const tpl: GlbTemplate = { path: relPath, root, meshes: validMeshes, scale, offsetY };
       this.cache.set(key, tpl);
       return tpl;
-    } catch {
+    } catch (err) {
+      console.warn('GLB yukleme hatasi:', relPath, err);
       return null;
     }
   }
@@ -85,10 +89,11 @@ export class AssetRegistry {
     tpl.meshes.forEach((tm, idx) => {
       const inst = tm.createInstance(`${prefix}_${idx}`);
       inst.position.set(pos.x, pos.y + tpl.offsetY, pos.z);
+      inst.rotationQuaternion = null;
       inst.rotation.y = rotY;
       inst.scaling.set(tpl.scale, tpl.scale, tpl.scale);
+      inst.isVisible = true;
       inst.isPickable = false;
-      inst.freezeWorldMatrix();
       out.push(inst);
     });
     return out;
@@ -97,7 +102,7 @@ export class AssetRegistry {
   public disposeAll(): void {
     for (const tpl of this.cache.values()) {
       tpl.meshes.forEach((m) => m.dispose());
-      tpl.root.dispose();
+      tpl.root?.dispose();
     }
     this.cache.clear();
   }
