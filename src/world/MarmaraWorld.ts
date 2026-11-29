@@ -19,18 +19,23 @@ export interface RegionInfo {
   isMilitary?: boolean;
 }
 
+// Batıdan Doğuya Gerçek Türkiye Coğrafi Sıralaması (İstanbul -> Karadeniz Sahil Hattı -> Rize)
 export const MARMARA_REGIONS: RegionInfo[] = [
-  { city: 'İstanbul', district: 'Sultanahmet', x: -1820, z: -160 },
-  { city: 'İstanbul', district: 'Taksim', x: -1780, z: 180 },
-  { city: 'İstanbul', district: 'Maslak', x: -1740, z: 480 },
-  { city: 'İstanbul', district: 'Kadıköy', x: -1580, z: -180 },
-  { city: 'İstanbul', district: 'Üsküdar', x: -1560, z: 160 },
-  { city: 'Kocaeli', district: 'Gebze', x: -950, z: -60 },
-  { city: 'Kocaeli', district: 'İzmit', x: -320, z: -40 },
-  { city: 'Kocaeli', district: 'Kartepe Üssü', x: -180, z: 360, isMilitary: true },
-  { city: 'Sakarya', district: 'Sapanca', x: 240, z: -120 },
-  { city: 'Sakarya', district: 'Adapazarı', x: 680, z: -80 },
-  { city: 'Düzce', district: 'Düzce Merkez Üs', x: 1480, z: 60, isMilitary: true }
+  { city: 'İstanbul', district: 'Sultanahmet', x: -2400, z: -180 },
+  { city: 'İstanbul', district: 'Taksim & Beşiktaş', x: -2340, z: 120 },
+  { city: 'İstanbul', district: 'Kadıköy', x: -2160, z: -180 },
+  { city: 'İstanbul', district: 'Üsküdar & Beykoz', x: -2140, z: 160 },
+  { city: 'Kocaeli', district: 'Gebze', x: -1650, z: -80 },
+  { city: 'Kocaeli', district: 'İzmit', x: -1200, z: -60 },
+  { city: 'Sakarya', district: 'Sapanca & Adapazarı', x: -750, z: -40 },
+  { city: 'Düzce', district: 'Düzce Merkez Üs', x: -300, z: 40, isMilitary: true },
+  { city: 'Düzce', district: 'Akçakoca Sahil', x: -150, z: 270 },
+  { city: 'Zonguldak', district: 'Karadeniz Ereğli', x: 220, z: 280 },
+  { city: 'Zonguldak', district: 'Zonguldak Liman', x: 560, z: 290 },
+  { city: 'Samsun', district: 'Samsun Sahil', x: 1150, z: 285 },
+  { city: 'Ordu', district: 'Ordu Boztepe', x: 1620, z: 275 },
+  { city: 'Trabzon', district: 'Trabzon Meydan & Üs', x: 2080, z: 285, isMilitary: true },
+  { city: 'Rize', district: 'Rize Çayeli & Ayder', x: 2520, z: 265 }
 ];
 
 export class MarmaraWorld {
@@ -42,51 +47,59 @@ export class MarmaraWorld {
     this.terrainMat = HighDetailPbrTextures.createTerrainMaterial(scene);
     this.terrainMat.backFaceCulling = false;
     this.buildWaterAndBridges();
-    this.buildSultanahmetAndCityBlocks();
+    this.buildLandmarksAndCities();
   }
 
   public getHeightAt(x: number, z: number): number {
-    if (x > -1695 && x < -1615) return -3.8;
-    if (x > -880 && x < -340 && z < -240) return -3.2;
-    if (Math.hypot(x - 240, z + 280) < 120) return -2.6;
+    // 1. Kuzeyde Boydan Boya Karadeniz Denizi (z > 340)
+    if (z > 340) return -4.2;
+    // 2. İstanbul Boğazı (-2280 ile -2200 arası)
+    if (x > -2280 && x < -2200) return -3.8;
+    // 3. İzmit Körfezi ve Sapanca Gölü
+    if (x > -1580 && x < -1180 && z < -240) return -3.2;
+    if (Math.hypot(x + 780, z + 260) < 110) return -2.5;
 
-    const gentleHills = Math.abs(Math.sin(x * 0.0025) * Math.cos(z * 0.0028)) * 12;
-    const mountain = x > -250 && z > 240 ? (z - 240) * 0.12 : 0;
-    return 1.6 + gentleHills + mountain;
+    // Doğu Karadeniz Dağları (Kaçkarlar / Zigana güney etekleri)
+    const kackarBoost = x > 1400 && z < 160 ? Math.min(48, (160 - z) * 0.14) : 0;
+    const hills = Math.abs(Math.sin(x * 0.0022) * Math.cos(z * 0.0026)) * 14;
+    return 1.8 + hills + kackarBoost;
   }
 
   private buildWaterAndBridges(): void {
     const waterMat = HighDetailPbrTextures.createWaterMaterial(this.scene);
 
-    const bosphorus = MeshBuilder.CreateGround('bosphorusWater', { width: 82, height: 1800 }, this.scene);
-    bosphorus.position.set(-1655, 0.2, 0);
+    // Boydan Boya Karadeniz Denizi (Kuzey Sahil Hattı)
+    const blackSea = MeshBuilder.CreateGround('blackSeaWater', { width: 6400, height: 900 }, this.scene);
+    blackSea.position.set(100, 0.25, 790);
+    blackSea.material = waterMat;
+    blackSea.isPickable = false;
+
+    // İstanbul Boğazı
+    const bosphorus = MeshBuilder.CreateGround('bosphorusWater', { width: 84, height: 1400 }, this.scene);
+    bosphorus.position.set(-2240, 0.25, -340);
     bosphorus.material = waterMat;
     bosphorus.isPickable = false;
 
-    const gulf = MeshBuilder.CreateGround('izmitGulfWater', { width: 540, height: 480 }, this.scene);
-    gulf.position.set(-610, 0.2, -480);
+    // İzmit Körfezi & Sapanca Gölü
+    const gulf = MeshBuilder.CreateGround('izmitGulfWater', { width: 420, height: 420 }, this.scene);
+    gulf.position.set(-1380, 0.25, -450);
     gulf.material = waterMat;
     gulf.isPickable = false;
-
-    const lake = MeshBuilder.CreateGround('sapancaLakeWater', { width: 240, height: 220 }, this.scene);
-    lake.position.set(240, 0.2, -390);
-    lake.material = waterMat;
-    lake.isPickable = false;
 
     const asphaltMat = HighDetailPbrTextures.createAsphaltMaterial(this.scene);
     const towerMat = new PBRMaterial('bridgeTowerPBR', this.scene);
     towerMat.albedoColor = new Color3(0.76, 0.79, 0.84);
     towerMat.metallic = 0.75;
-    towerMat.roughness = 0.3;
 
-    const bridgeZs = new Array<number>(115, 420);
+    // 15 Temmuz Şehitler & FSM Köprüleri
+    const bridgeZs = new Array<number>(-40, 210);
     bridgeZs.forEach((bz, idx) => {
       const deck = MeshBuilder.CreateBox(`bosphorusDeck_${idx}`, { width: 230, height: 1.1, depth: 15 }, this.scene);
-      deck.position.set(-1655, 14.5, bz);
+      deck.position.set(-2240, 15.0, bz);
       deck.material = asphaltMat;
       deck.isPickable = false;
 
-      const pylons = new Array<number>(-1705, -1605);
+      const pylons = new Array<number>(-2290, -2190);
       pylons.forEach((tx, tIdx) => {
         const pylon = MeshBuilder.CreateBox(`bridgePylon_${idx}_${tIdx}`, { width: 3.2, height: 42, depth: 17 }, this.scene);
         pylon.position.set(tx, 21, bz);
@@ -100,7 +113,6 @@ export class MarmaraWorld {
     const ctx = tex.getContext();
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(0, 0, 256, 256);
-
     for (let y = 14; y < 245; y += 36) {
       for (let x = 14; x < 245; x += 36) {
         ctx.fillStyle = '#0f172a';
@@ -110,26 +122,23 @@ export class MarmaraWorld {
       }
     }
     tex.update();
-
     const mat = new PBRMaterial('kbFacadePBR', this.scene);
     mat.albedoTexture = tex;
     mat.roughness = 0.55;
     return mat;
   }
 
-  private buildSultanahmetAndCityBlocks(): void {
+  private buildLandmarksAndCities(): void {
     const facadeMat = this.createFacadeMat();
     const stoneMat = new PBRMaterial('kbStonePBR', this.scene);
     stoneMat.albedoColor = new Color3(0.88, 0.85, 0.78);
-    stoneMat.roughness = 0.65;
-
     const domeMat = new PBRMaterial('kbDomePBR', this.scene);
     domeMat.albedoColor = new Color3(0.26, 0.34, 0.42);
     domeMat.metallic = 0.55;
-    domeMat.roughness = 0.35;
 
-    const mx = -1825;
-    const mz = -195;
+    // Sultanahmet Camii (-2405, -210)
+    const mx = -2405;
+    const mz = -210;
     const my = this.getHeightAt(mx, mz);
 
     const hall = MeshBuilder.CreateBox('mosqueHall', { width: 28, height: 12, depth: 28 }, this.scene);
@@ -142,13 +151,8 @@ export class MarmaraWorld {
     mainDome.material = domeMat;
     mainDome.isPickable = false;
 
-    const minaretOffsets = [
-      { ox: -16, oz: -16 },
-      { ox: 16, oz: -16 },
-      { ox: -16, oz: 16 },
-      { ox: 16, oz: 16 }
-    ];
-    minaretOffsets.forEach((pos, idx) => {
+    const minarets = [{ ox: -16, oz: -16 }, { ox: 16, oz: -16 }, { ox: -16, oz: 16 }, { ox: 16, oz: 16 }];
+    minarets.forEach((pos, idx) => {
       const m = MeshBuilder.CreateCylinder(`minaret_${idx}`, { diameter: 1.8, height: 32, tessellation: 16 }, this.scene);
       m.position.set(mx + pos.ox, my + 16, mz + pos.oz);
       m.material = stoneMat;
@@ -160,15 +164,16 @@ export class MarmaraWorld {
       cone.isPickable = false;
     });
 
+    // Tüm 15 Şehir & Karadeniz Sahil Yerleşimleri
     MARMARA_REGIONS.forEach((reg, rIdx) => {
       for (let i = 0; i < 6; i++) {
-        const bx = reg.x + ((i % 3) - 1) * 32 + 18;
-        const bz = reg.z + (Math.floor(i / 3) === 0 ? -34 : 34);
+        const bx = reg.x + ((i % 3) - 1) * 30 + 16;
+        const bz = reg.z + (Math.floor(i / 3) === 0 ? -30 : 30);
         const by = this.getHeightAt(bx, bz);
         if (by < 0.5) continue;
 
-        const h = reg.district === 'Maslak' ? 32 + (i % 3) * 10 : 12 + (i % 3) * 5;
-        const bld = MeshBuilder.CreateBox(`cityTower_${rIdx}_${i}`, { width: 13, height: h, depth: 13 }, this.scene);
+        const h = reg.city === 'İstanbul' ? 22 + (i % 3) * 8 : 11 + (i % 3) * 4;
+        const bld = MeshBuilder.CreateBox(`cityTower_${rIdx}_${i}`, { width: 12, height: h, depth: 12 }, this.scene);
         bld.position.set(bx, by + h / 2, bz);
         bld.material = facadeMat;
         bld.isPickable = false;
