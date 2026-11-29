@@ -5,6 +5,7 @@ import { InputManager } from '../systems/InputManager';
 export class LobbyAndHud {
   private readonly lobbyEl: HTMLDivElement;
   private readonly hudEl: HTMLDivElement;
+  private readonly deathEl: HTMLDivElement;
   private readonly radarCtx: CanvasRenderingContext2D;
 
   constructor(root: HTMLElement, platform: PlatformType, backend: ActiveBackend, input: InputManager, onStart: () => void) {
@@ -53,8 +54,18 @@ export class LobbyAndHud {
       </div>
     `;
     root.appendChild(this.hudEl);
-    this.radarCtx = (this.hudEl.querySelector('#kb-radar') as HTMLCanvasElement).getContext('2d')!;
 
+    this.deathEl = document.createElement('div');
+    this.deathEl.style.cssText = 'pointer-events:auto;position:fixed;inset:0;background:rgba(120,10,10,0.82);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:sans-serif;z-index:50;';
+    this.deathEl.innerHTML = `
+      <h1 style="font-size:32px;margin-bottom:8px;">ELENDİN!</h1>
+      <p id="kb-death-stat" style="margin-bottom:18px;"></p>
+      <button id="kb-retry-btn" style="padding:12px 26px;background:#facc15;color:#000;font-weight:900;border:none;border-radius:7px;cursor:pointer;font-size:16px;">↻ YENİDEN BAŞLAT</button>
+    `;
+    root.appendChild(this.deathEl);
+    (this.deathEl.querySelector('#kb-retry-btn') as HTMLButtonElement).addEventListener('click', () => window.location.reload());
+
+    this.radarCtx = (this.hudEl.querySelector('#kb-radar') as HTMLCanvasElement).getContext('2d')!;
     this.bindMobileControls(input);
 
     (this.lobbyEl.querySelector('#kb-start-btn') as HTMLButtonElement).addEventListener('click', (e) => {
@@ -91,6 +102,13 @@ export class LobbyAndHud {
   }
 
   public update(region: string, hp: number, armor: number, weapon: string, ammo: string, alive: number, kills: number, prompt: string, px: number, pz: number, yaw: number): void {
+    if (hp <= 0) {
+      try { document.exitPointerLock(); } catch {}
+      (this.deathEl.querySelector('#kb-death-stat') as HTMLParagraphElement).textContent = `Bölge: ${region} • Toplam Leş: ${kills}`;
+      this.deathEl.style.display = 'flex';
+      return;
+    }
+
     (this.hudEl.querySelector('#kb-top') as HTMLDivElement).innerHTML =
       `📍 <strong>${region}</strong> | ❤️ ${hp} | 🛡️ ${armor} | 🎯 Leş: ${kills} | 👥 Kalan: ${alive}`;
     (this.hudEl.querySelector('#kb-bottom') as HTMLDivElement).innerHTML =
