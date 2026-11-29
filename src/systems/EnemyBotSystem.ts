@@ -11,41 +11,56 @@ export class EnemyBotSystem {
   public readonly bots: EnemyBot[] = [];
 
   constructor(scene: Scene, private readonly world: MarmaraWorld) {
-    const suitMat = new PBRMaterial('kbEnemySuit', scene);
-    suitMat.albedoColor = new Color3(0.45, 0.14, 0.14);
-    suitMat.roughness = 0.65;
+    const suitMat = new PBRMaterial('kbEnemyCamo', scene);
+    suitMat.albedoColor = new Color3(0.32, 0.22, 0.16);
+    suitMat.roughness = 0.72;
 
-    for (let i = 0; i < 18; i++) {
+    const helmMat = new PBRMaterial('kbEnemyHelm', scene);
+    helmMat.albedoColor = new Color3(0.14, 0.14, 0.14);
+    helmMat.roughness = 0.45;
+
+    for (let i = 0; i < 22; i++) {
       const reg = MARMARA_REGIONS.at(i % MARMARA_REGIONS.length)!;
       const root = new TransformNode(`enemyRoot_${i}`, scene);
       const bx = reg.x + ((i % 4) - 1.5) * 18;
       const bz = reg.z + (Math.floor(i / 4) - 1) * 18;
       root.position.set(bx, Math.max(0.4, world.getHeightAt(bx, bz)), bz);
 
-      const body = MeshBuilder.CreateCylinder(`enemyBody_${i}`, { diameterTop: 0.48, diameterBottom: 0.38, height: 1.4, tessellation: 18 }, scene);
-      body.parent = root;
-      body.position.y = 0.72;
-      body.material = suitMat;
-      body.isPickable = true;
+      const torso = MeshBuilder.CreateCylinder(`enemyBody_${i}`, { diameterTop: 0.44, diameterBottom: 0.34, height: 0.62, tessellation: 18 }, scene);
+      torso.parent = root;
+      torso.position.y = 1.15;
+      torso.material = suitMat;
+      torso.isPickable = true;
 
-      const head = MeshBuilder.CreateSphere(`enemyHead_${i}`, { diameter: 0.28, segments: 16 }, scene);
+      const legs = MeshBuilder.CreateCylinder(`enemyLegs_${i}`, { diameter: 0.32, height: 0.85, tessellation: 16 }, scene);
+      legs.parent = root;
+      legs.position.y = 0.43;
+      legs.material = helmMat;
+      legs.isPickable = true;
+
+      const head = MeshBuilder.CreateSphere(`enemyHead_${i}`, { diameter: 0.25, segments: 18 }, scene);
       head.parent = root;
-      head.position.y = 1.58;
-      head.material = suitMat;
+      head.position.y = 1.62;
+      head.material = helmMat;
       head.isPickable = true;
+
+      const rifle = MeshBuilder.CreateBox(`enemyGun_${i}`, { width: 0.05, height: 0.08, depth: 0.68 }, scene);
+      rifle.parent = root;
+      rifle.position.set(0.22, 1.25, 0.3);
+      rifle.material = helmMat;
 
       this.bots.push({ id: i, root, hp: 100 });
     }
   }
 
-  public damageMesh(meshName: string, dmg: number): { hit: boolean; eliminated: boolean; pos?: Vector3 } {
+  public damageMesh(meshName: string, dmg: number): { hit: boolean; eliminated: boolean; isHead: boolean; pos?: Vector3 } {
     const isHead = meshName.startsWith('enemyHead_');
-    const isBody = meshName.startsWith('enemyBody_');
-    if (!isHead && !isBody) return { hit: false, eliminated: false };
+    const isBody = meshName.startsWith('enemyBody_') || meshName.startsWith('enemyLegs_');
+    if (!isHead && !isBody) return { hit: false, eliminated: false, isHead: false };
 
     const id = Number(meshName.split('_'));
     const idx = this.bots.findIndex((b) => b.id === id);
-    if (idx < 0) return { hit: false, eliminated: false };
+    if (idx < 0) return { hit: false, eliminated: false, isHead };
 
     const bot = this.bots.at(idx)!;
     bot.hp -= isHead ? dmg * 2.2 : dmg;
@@ -54,19 +69,20 @@ export class EnemyBotSystem {
     if (bot.hp <= 0) {
       bot.root.dispose();
       this.bots.splice(idx, 1);
-      return { hit: true, eliminated: true, pos };
+      return { hit: true, eliminated: true, isHead, pos };
     }
-    return { hit: true, eliminated: false, pos };
+    return { hit: true, eliminated: false, isHead, pos };
   }
 
   public update(dt: number, playerPos: Vector3, onPlayerHit: (dmg: number) => void): void {
     for (const b of this.bots) {
       const dist = Vector3.Distance(b.root.position, playerPos);
-      if (dist < 65 && dist > 6) {
+      if (dist < 70 && dist > 6) {
         const dir = playerPos.subtract(b.root.position);
         dir.y = 0;
         dir.normalize();
-        b.root.position.addInPlace(dir.scale(3.4 * dt));
+        b.root.rotation.y = Math.atan2(dir.x, dir.z);
+        b.root.position.addInPlace(dir.scale(3.6 * dt));
         b.root.position.y = Math.max(0.4, this.world.getHeightAt(b.root.position.x, b.root.position.z));
         if (Math.random() < dt * 0.45) onPlayerHit(6);
       }
