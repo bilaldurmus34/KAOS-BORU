@@ -54,7 +54,7 @@ export class BaseScene {
     this.soldier = new SoldierModel(this.scene, this.playerRoot);
     this.camRig = new CameraRig(this.scene, this.playerRoot);
     this.soldier.setPerspective('TPS', this.camRig.getCamera());
-    this.world.updateChunks(this.playerRoot.position, 850);
+    this.world.updateChunks(this.playerRoot.position, 650);
 
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyG' && this.brCore.stage === 'landed') {
@@ -180,6 +180,10 @@ export class BaseScene {
       if (this.combat.mounted) {
         this.combat.updateVehicles(dt, st.moveZ, st.moveX);
         this.playerRoot.position.copyFrom(this.combat.mounted.root.position);
+        const vYaw = this.combat.mounted.root.rotation.y;
+        const back = new Vector3(Math.sin(vYaw), 0, Math.cos(vYaw)).scale(6.8);
+        this.camRig.getCamera().position.copyFrom(this.playerRoot.position).subtractInPlace(back).addInPlace(new Vector3(0, 3.2, 0));
+        this.camRig.getCamera().setTarget(this.playerRoot.position.add(new Vector3(0, 1.2, 0)));
       } else {
         if (st.crouchPressed) this.stance = this.stance === 'crouch' ? 'stand' : 'crouch';
         this.camRig.setEyeHeight(GameConfig.PLAYER.eyeHeight * scaleY);
@@ -260,7 +264,7 @@ export class BaseScene {
       this.combat.health = Math.max(0, this.combat.health - dmg);
     });
     this.soldier.update(dt, speed, scaleY, st.aimHeld);
-    this.world.updateChunks(this.playerRoot.position, 850);
+    this.world.updateChunks(this.playerRoot.position, 650);
 
     const reg = this.world.getNearestRegion(this.playerRoot.position);
     const w = WEAPONS.at(this.combat.weaponIdx)!;
