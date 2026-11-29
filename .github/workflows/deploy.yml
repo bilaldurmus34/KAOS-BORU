@@ -28,9 +28,10 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+        
+      - name: Generate 120 GLB Models Automatically
+        run: node scripts/generate_120_glb.mjs
 
-      - name: Download 150 GLB Models Automatically
-        run: python3 indir_120_150_glb.py || true
 
       - name: Scan All GLB Models
         run: |
