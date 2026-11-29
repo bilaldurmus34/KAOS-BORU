@@ -6,6 +6,7 @@ export class LobbyAndHud {
   private readonly lobbyEl: HTMLDivElement;
   private readonly hudEl: HTMLDivElement;
   private readonly deathEl: HTMLDivElement;
+  private readonly feedEl: HTMLDivElement;
   private readonly radarCtx: CanvasRenderingContext2D;
 
   constructor(root: HTMLElement, platform: PlatformType, backend: ActiveBackend, input: InputManager, onStart: () => void) {
@@ -20,18 +21,18 @@ export class LobbyAndHud {
           <div style="font-size:11px;color:#94a3b8;">${backend} • ${platform.toUpperCase()} • ${GameConfig.DATA_PATH}</div>
         </div>
         <div style="background:rgba(12,18,28,0.9);padding:10px 16px;border-radius:8px;font-size:12px;">
-          🎖️ <strong>BÖRÜ-01</strong> • Kademe: <span style="color:#38bdf8;">Özel Kuvvetler</span>
+          🎖️ <strong>BÖRÜ-01 & BÖRÜ-02</strong> • <span style="color:#38bdf8;">Özel Kuvvetler Timi</span>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;">
         <div style="background:rgba(12,18,28,0.92);border:1px solid #facc15;padding:16px;border-radius:10px;min-width:260px;">
           <div style="font-size:12px;color:#cbd5e1;margin-bottom:8px;">HARİTA: <strong>İSTANBUL – KOCAELİ – SAKARYA</strong></div>
           <button id="kb-start-btn" style="width:100%;padding:14px;background:linear-gradient(180deg,#facc15,#eab308);color:#090c10;font-size:18px;font-weight:900;border:none;border-radius:7px;cursor:pointer;">
-            ▶ BAŞLAT
+            ▶ UÇAKLA BAŞLAT
           </button>
         </div>
         <div style="background:rgba(12,18,28,0.85);padding:10px 14px;border-radius:8px;font-size:11px;color:#cbd5e1;">
-          [WASD] Hareket • [Sol Tık] Ateş • [Sağ Tık] Dürbün • [V] FPS/TPS • [F] Araç Sür • [R] Şarjör • [1-2-3] Silah
+          [BOŞLUK] Atla/Zıpla • [WASD] Hareket • [G] El Bombası • [F] Araç/Sandık • [V] FPS/TPS • [1-2-3] Silah
         </div>
       </div>
     `;
@@ -41,6 +42,7 @@ export class LobbyAndHud {
     this.hudEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;font-family:sans-serif;color:#f8fafc;z-index:25;';
     this.hudEl.innerHTML = `
       <div id="kb-top" style="position:absolute;top:14px;left:14px;background:rgba(10,15,24,0.82);padding:8px 14px;border-radius:7px;font-size:13px;"></div>
+      <div id="kb-feed" style="position:absolute;top:145px;right:14px;display:flex;flex-direction:column;gap:4px;font-size:11px;align-items:flex-end;"></div>
       <canvas id="kb-radar" width="120" height="120" style="position:absolute;top:14px;right:14px;border-radius:50%;border:2px solid #facc15;background:#0a192f;"></canvas>
       <div id="kb-prompt" style="position:absolute;bottom:135px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.92);border:1px solid #facc15;padding:7px 16px;border-radius:6px;font-weight:bold;display:none;"></div>
       <div id="kb-hit" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#ef4444;font-size:22px;font-weight:900;display:none;">✕</div>
@@ -54,6 +56,7 @@ export class LobbyAndHud {
       </div>
     `;
     root.appendChild(this.hudEl);
+    this.feedEl = this.hudEl.querySelector('#kb-feed') as HTMLDivElement;
 
     this.deathEl = document.createElement('div');
     this.deathEl.style.cssText = 'pointer-events:auto;position:fixed;inset:0;background:rgba(120,10,10,0.82);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:sans-serif;z-index:50;';
@@ -94,6 +97,14 @@ export class LobbyAndHud {
     (this.hudEl.querySelector('#m-act') as HTMLButtonElement).addEventListener('click', () => input.triggerInteract());
   }
 
+  public pushKillFeed(text: string): void {
+    const row = document.createElement('div');
+    row.style.cssText = 'background:rgba(15,23,42,0.85);border-right:3px solid #facc15;padding:3px 8px;border-radius:4px;';
+    row.textContent = text;
+    this.feedEl.prepend(row);
+    setTimeout(() => row.remove(), 4000);
+  }
+
   public showHitmarker(isHead: boolean): void {
     const el = this.hudEl.querySelector('#kb-hit') as HTMLDivElement;
     el.style.color = isHead ? '#facc15' : '#ef4444';
@@ -101,7 +112,7 @@ export class LobbyAndHud {
     setTimeout(() => (el.style.display = 'none'), 140);
   }
 
-  public update(region: string, hp: number, armor: number, weapon: string, ammo: string, alive: number, kills: number, prompt: string, px: number, pz: number, yaw: number): void {
+  public update(region: string, hp: number, armor: number, weapon: string, ammo: string, alive: number, kills: number, zoneR: number, prompt: string, px: number, pz: number, yaw: number): void {
     if (hp <= 0) {
       try { document.exitPointerLock(); } catch {}
       (this.deathEl.querySelector('#kb-death-stat') as HTMLParagraphElement).textContent = `Bölge: ${region} • Toplam Leş: ${kills}`;
@@ -110,7 +121,7 @@ export class LobbyAndHud {
     }
 
     (this.hudEl.querySelector('#kb-top') as HTMLDivElement).innerHTML =
-      `📍 <strong>${region}</strong> | ❤️ ${hp} | 🛡️ ${armor} | 🎯 Leş: ${kills} | 👥 Kalan: ${alive}`;
+      `📍 <strong>${region}</strong> | ❤️ ${hp} | 🛡️ ${armor} | 🎯 Leş: ${kills} | 👥 ${alive} | 🔵 Alan: ${zoneR}m`;
     (this.hudEl.querySelector('#kb-bottom') as HTMLDivElement).innerHTML =
       `<div style="color:#facc15;font-weight:bold;">${weapon}</div><div style="font-size:14px;">${ammo}</div>`;
     const pEl = this.hudEl.querySelector('#kb-prompt') as HTMLDivElement;
