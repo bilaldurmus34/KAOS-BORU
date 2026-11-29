@@ -11,15 +11,14 @@ interface GrenadeObj {
 
 export class BattleRoyaleCore {
   public stage: DropStage = 'plane';
-  public zoneRadius = 1100;
-  public readonly zoneCenter = new Vector3(-450, 0, 20);
+  public zoneRadius = 1600;
+  public readonly zoneCenter = new Vector3(100, 0, 120);
   private readonly planeRoot: TransformNode;
   private readonly canopy: Mesh;
   private readonly zoneWall: Mesh;
   private readonly grenades: GrenadeObj[] = [];
 
   constructor(private readonly scene: Scene, private readonly world: MarmaraWorld) {
-    // C-130 Nakliye Uçağı
     this.planeRoot = new TransformNode('c130Root', scene);
     const bodyMat = new PBRMaterial('c130Mat', scene);
     bodyMat.albedoColor = new Color3(0.24, 0.28, 0.25);
@@ -35,15 +34,13 @@ export class BattleRoyaleCore {
     wing.position.y = 1.2;
     wing.material = bodyMat;
 
-    // Paraşüt Kubbesi
     this.canopy = MeshBuilder.CreateSphere('paraCanopy', { diameter: 5.5, slice: 0.5, segments: 18 }, scene);
     const pMat = new PBRMaterial('paraMat', scene);
     pMat.albedoColor = new Color3(0.85, 0.2, 0.2);
     this.canopy.material = pMat;
     this.canopy.isVisible = false;
 
-    // Daralan Mavi Çember Duvarı
-    this.zoneWall = MeshBuilder.CreateCylinder('safeZoneCyl', { diameter: 2, height: 140, tessellation: 48, sideOrientation: Mesh.DOUBLESIDE }, scene);
+    this.zoneWall = MeshBuilder.CreateCylinder('safeZoneCyl', { diameter: 2, height: 180, tessellation: 48, sideOrientation: Mesh.DOUBLESIDE }, scene);
     const zMat = new StandardMaterial('zoneMat', scene);
     zMat.emissiveColor = new Color3(0.1, 0.55, 1.0);
     zMat.alpha = 0.22;
@@ -73,16 +70,15 @@ export class BattleRoyaleCore {
   }
 
   public update(dt: number, playerRoot: TransformNode, onZoneDmg: (d: number) => void, onExplode: (pos: Vector3, rad: number) => void): void {
-    // Mavi Çember Daralması
-    this.zoneRadius = Math.max(85, this.zoneRadius - dt * 2.8);
+    this.zoneRadius = Math.max(95, this.zoneRadius - dt * 2.5);
     this.zoneWall.position.set(this.zoneCenter.x, 45, this.zoneCenter.z);
     this.zoneWall.scaling.set(this.zoneRadius, 1, this.zoneRadius);
 
     if (this.stage === 'plane') {
-      playerRoot.position.x += 48 * dt;
-      playerRoot.position.y = 240;
-      this.planeRoot.position.set(playerRoot.position.x, 244, playerRoot.position.z);
-      if (playerRoot.position.x > 1400) this.jump();
+      playerRoot.position.x += 62 * dt;
+      playerRoot.position.y = 235;
+      this.planeRoot.position.set(playerRoot.position.x, 254, playerRoot.position.z);
+      if (playerRoot.position.x > 2550) this.jump();
     } else if (this.stage === 'parachute') {
       this.canopy.position.set(playerRoot.position.x, playerRoot.position.y + 3.6, playerRoot.position.z);
     } else {
@@ -90,7 +86,6 @@ export class BattleRoyaleCore {
       if (distOut > 0) onZoneDmg(dt * 4.5);
     }
 
-    // El Bombaları Fiziği
     for (let i = this.grenades.length - 1; i >= 0; i--) {
       const g = this.grenades.at(i)!;
       g.timer -= dt;
