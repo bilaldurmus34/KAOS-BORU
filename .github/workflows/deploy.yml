@@ -28,12 +28,8 @@ jobs:
 
       - name: Install dependencies
         run: npm install
-        
-      - name: Generate 120 GLB Models Automatically
-        run: node scripts/generate_120_glb.mjs
 
-
-      - name: Scan All GLB Models
+      - name: Scan 100 Uploaded GLB Models
         run: |
           node -e "
           const fs = require('fs');
@@ -51,6 +47,7 @@ jobs:
           }
           walk('public/models');
           fs.writeFileSync('public/models/manifest.json', JSON.stringify(results, null, 2));
+          console.log('Yuklenen gercek GLB sayisi:', results.length);
           "
 
       - name: Typecheck
