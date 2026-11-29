@@ -68,7 +68,7 @@ export class LobbyAndHud {
   private bindMobileControls(input: InputManager): void {
     const pad = this.hudEl.querySelector('#kb-mob-pad') as HTMLDivElement;
     pad.addEventListener('touchmove', (e) => {
-      const t = e.touches;
+      const t = e.touches.item(0);
       if (!t) return;
       const r = pad.getBoundingClientRect();
       input.virtualX = Math.max(-1, Math.min(1, (t.clientX - (r.left + r.width / 2)) / 40));
@@ -99,15 +99,20 @@ export class LobbyAndHud {
     pEl.style.display = prompt ? 'block' : 'none';
     pEl.textContent = prompt;
 
-    // Canlı Radar Çizimi
     const ctx = this.radarCtx;
     ctx.fillStyle = '#0f291e';
     ctx.fillRect(0, 0, 120, 120);
-    // Boğaz suyu şeridi
     const seaX = 60 + (-1655 - px) * 0.08;
     ctx.fillStyle = '#0284c7';
     ctx.fillRect(seaX - 4, 0, 8, 120);
-    // Oyuncu yön oku
+
+    const mosqueX = 60 + (-1825 - px) * 0.08;
+    const mosqueY = 60 - (-195 - pz) * 0.08;
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath();
+    ctx.arc(mosqueX, mosqueY, 4, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.save();
     ctx.translate(60, 60);
     ctx.rotate(yaw);
