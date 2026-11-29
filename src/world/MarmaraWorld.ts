@@ -45,12 +45,10 @@ export class MarmaraWorld {
   }
 
   public getHeightAt(x: number, z: number): number {
-    // Sadece İstanbul Boğazı, İzmit Körfezi ve Sapanca Gölü su altındadır
     if (x > -1695 && x < -1615) return -3.8;
     if (x > -880 && x < -340 && z < -240) return -3.2;
     if (Math.hypot(x - 240, z + 280) < 120) return -2.6;
 
-    // Tüm kara parçaları ve şehir meydanları kesinlikle kuru toprakta (+1.6m ve üzeri)
     const gentleHills = Math.abs(Math.sin(x * 0.0025) * Math.cos(z * 0.0028)) * 12;
     const mountain = x > -250 && z > 240 ? (z - 240) * 0.12 : 0;
     return 1.6 + gentleHills + mountain;
@@ -58,10 +56,21 @@ export class MarmaraWorld {
 
   private buildWaterAndBridges(): void {
     const waterMat = HighDetailPbrTextures.createWaterMaterial(this.scene);
-    const sea = MeshBuilder.CreateGround('marmaraSea', { width: 4600, height: 1800 }, this.scene);
-    sea.position.y = 0.0;
-    sea.material = waterMat;
-    sea.isPickable = false;
+
+    const bosphorus = MeshBuilder.CreateGround('bosphorusWater', { width: 82, height: 1800 }, this.scene);
+    bosphorus.position.set(-1655, 0.2, 0);
+    bosphorus.material = waterMat;
+    bosphorus.isPickable = false;
+
+    const gulf = MeshBuilder.CreateGround('izmitGulfWater', { width: 540, height: 480 }, this.scene);
+    gulf.position.set(-610, 0.2, -480);
+    gulf.material = waterMat;
+    gulf.isPickable = false;
+
+    const lake = MeshBuilder.CreateGround('sapancaLakeWater', { width: 240, height: 220 }, this.scene);
+    lake.position.set(240, 0.2, -390);
+    lake.material = waterMat;
+    lake.isPickable = false;
 
     const asphaltMat = HighDetailPbrTextures.createAsphaltMaterial(this.scene);
     const towerMat = new PBRMaterial('bridgeTowerPBR', this.scene);
@@ -85,7 +94,6 @@ export class MarmaraWorld {
       });
     });
   }
-
   private createFacadeMat(): PBRMaterial {
     const tex = new DynamicTexture('kbFacadeTex', { width: 256, height: 256 }, this.scene, true);
     const ctx = tex.getContext();
@@ -133,15 +141,20 @@ export class MarmaraWorld {
     mainDome.material = domeMat;
     mainDome.isPickable = false;
 
-    const minarets = [[-16, -16], [16, -16], [-16, 16],];
-    minarets.forEach(([ox, oz], idx) => {
+    const minaretOffsets = [
+      { ox: -16, oz: -16 },
+      { ox: 16, oz: -16 },
+      { ox: -16, oz: 16 },
+      { ox: 16, oz: 16 }
+    ];
+    minaretOffsets.forEach((pos, idx) => {
       const m = MeshBuilder.CreateCylinder(`minaret_${idx}`, { diameter: 1.8, height: 32, tessellation: 16 }, this.scene);
-      m.position.set(mx + ox, my + 16, mz + oz);
+      m.position.set(mx + pos.ox, my + 16, mz + pos.oz);
       m.material = stoneMat;
       m.isPickable = false;
 
       const cone = MeshBuilder.CreateCylinder(`minCone_${idx}`, { diameterTop: 0.1, diameterBottom: 2.0, height: 5, tessellation: 16 }, this.scene);
-      cone.position.set(mx + ox, my + 34.5, mz + oz);
+      cone.position.set(mx + pos.ox, my + 34.5, mz + pos.oz);
       cone.material = domeMat;
       cone.isPickable = false;
     });
