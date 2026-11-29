@@ -22,9 +22,9 @@ export class EnemyBotSystem {
     for (let i = 0; i < 22; i++) {
       const reg = MARMARA_REGIONS.at(i % MARMARA_REGIONS.length)!;
       const root = new TransformNode(`enemyRoot_${i}`, scene);
-      const bx = reg.x + ((i % 4) - 1.5) * 18;
-      const bz = reg.z + (Math.floor(i / 4) - 1) * 18;
-      root.position.set(bx, Math.max(0.4, world.getHeightAt(bx, bz)), bz);
+      const bx = reg.x + ((i % 4) - 1.5) * 22 + 12;
+      const bz = reg.z + (Math.floor(i / 4) - 1) * 22 + 12;
+      root.position.set(bx, Math.max(1.6, world.getHeightAt(bx, bz)), bz);
 
       const torso = MeshBuilder.CreateCylinder(`enemyBody_${i}`, { diameterTop: 0.44, diameterBottom: 0.34, height: 0.62, tessellation: 18 }, scene);
       torso.parent = root;
@@ -77,14 +77,14 @@ export class EnemyBotSystem {
   public update(dt: number, playerPos: Vector3, onPlayerHit: (dmg: number) => void): void {
     for (const b of this.bots) {
       const dist = Vector3.Distance(b.root.position, playerPos);
-      if (dist < 70 && dist > 6) {
+      if (dist < 42 && dist > 7) {
         const dir = playerPos.subtract(b.root.position);
         dir.y = 0;
         dir.normalize();
         b.root.rotation.y = Math.atan2(dir.x, dir.z);
-        b.root.position.addInPlace(dir.scale(3.6 * dt));
-        b.root.position.y = Math.max(0.4, this.world.getHeightAt(b.root.position.x, b.root.position.z));
-        if (Math.random() < dt * 0.45) onPlayerHit(6);
+        b.root.position.addInPlace(dir.scale(3.0 * dt));
+        b.root.position.y = Math.max(1.6, this.world.getHeightAt(b.root.position.x, b.root.position.z));
+        if (Math.random() < dt * 0.25) onPlayerHit(4);
       }
     }
   }
