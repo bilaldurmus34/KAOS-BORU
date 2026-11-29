@@ -54,8 +54,8 @@ export class BaseScene {
     this.soldier = new SoldierModel(this.scene, this.playerRoot);
     this.camRig = new CameraRig(this.scene, this.playerRoot);
     this.soldier.setPerspective('TPS', this.camRig.getCamera());
-    this.world.updateChunks(this.playerRoot.position, 650);
-
+this.world.updateChunks(this.playerRoot.position, 1500);
+    
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyG' && this.brCore.stage === 'landed') {
         const cam = this.camRig.getCamera();
@@ -268,7 +268,7 @@ export class BaseScene {
 
     const reg = this.world.getNearestRegion(this.playerRoot.position);
     const w = WEAPONS.at(this.combat.weaponIdx)!;
-    this.hud.update(
+    this.hud.update(st.aimHeld
       `${reg.city} • ${reg.district}`,
       Math.round(this.combat.health),
       Math.round(this.combat.armor),
