@@ -47,7 +47,7 @@ export class LobbyAndHud {
 
     this.hudEl = document.createElement('div');
     this.hudEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;display:none;font-family:sans-serif;color:#f8fafc;z-index:25;';
-    this.hudEl.innerHTML = `
+    this.hudEl.innerHTML (#kb-scope) = `
       <div id="kb-top" style="position:absolute;top:14px;left:14px;background:rgba(10,15,24,0.84);padding:8px 14px;border-radius:7px;font-size:13px;"></div>
       <div id="kb-feed" style="position:absolute;top:150px;right:14px;display:flex;flex-direction:column;gap:4px;font-size:11px;align-items:flex-end;"></div>
       <canvas id="kb-radar" width="124" height="124" style="pointer-events:auto;cursor:pointer;position:absolute;top:14px;right:14px;border-radius:50%;border:2px solid #facc15;background:#0a192f;"></canvas>
